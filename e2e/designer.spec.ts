@@ -140,6 +140,22 @@ test.describe('reactive architecture', () => {
     expect(control.y + control.height).toBeLessThanOrEqual(dc.y);
   });
 
+  test('the design panel can be hidden and shown again, and the choice is remembered', async ({ page }) => {
+    await open(page, SAMPLE);
+    await expect(page.getByTestId('config-panel')).toBeVisible();
+    const before = (await page.getByTestId('canvas').boundingBox())!.width;
+    await page.getByTestId('hide-left').click();
+    await expect(page.getByTestId('config-panel')).toHaveCount(0);
+    await expect(page.getByTestId('show-left')).toBeVisible();
+    expect((await page.getByTestId('canvas').boundingBox())!.width).toBeGreaterThan(before + 200);
+    await page.reload();
+    await expect(page.getByTestId('config-panel')).toHaveCount(0);
+    await page.getByTestId('show-left').click();
+    await expect(page.getByTestId('config-panel')).toBeVisible();
+    await page.getByTestId('toggle-left').click();
+    await expect(page.getByTestId('config-panel')).toHaveCount(0);
+  });
+
   test('state persists across reloads', async ({ page }) => {
     await open(page);
     await section(page, 'Workloads');

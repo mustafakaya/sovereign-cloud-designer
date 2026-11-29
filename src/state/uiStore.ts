@@ -25,12 +25,23 @@ interface UiState {
   setSummaryOpen: (on: boolean) => void;
 }
 
+const LEFT_KEY = 'spcd-ui-left';
+const initialLeftOpen = () => {
+  try {
+    const saved = localStorage.getItem(LEFT_KEY);
+    if (saved !== null) return saved === '1';
+  } catch {
+    /* storage unavailable */
+  }
+  return typeof window === 'undefined' || window.innerWidth >= 1100;
+};
+
 export const useUi = create<UiState>((set) => ({
   scenario: 'overview',
   selection: null,
   layerOverrides: {},
   openSections: ['workloads'],
-  leftOpen: true,
+  leftOpen: initialLeftOpen(),
   inspectorOpen: true,
   outline: false,
   summaryOpen: false,
@@ -46,7 +57,14 @@ export const useUi = create<UiState>((set) => ({
   toggleSection: (id) => set((s) => ({ openSections: s.openSections.includes(id) ? s.openSections.filter((x) => x !== id) : [...s.openSections, id] })),
   openSection: (id) => set((s) => ({ openSections: s.openSections.includes(id) ? s.openSections : [...s.openSections, id], leftOpen: true })),
   setOpenSections: (openSections) => set({ openSections }),
-  setLeftOpen: (leftOpen) => set({ leftOpen }),
+  setLeftOpen: (leftOpen) => {
+    try {
+      localStorage.setItem(LEFT_KEY, leftOpen ? '1' : '0');
+    } catch {
+      /* storage unavailable */
+    }
+    set({ leftOpen });
+  },
   setInspectorOpen: (inspectorOpen) => set({ inspectorOpen }),
   setOutline: (outline) => set({ outline }),
   setSummaryOpen: (summaryOpen) => set({ summaryOpen }),

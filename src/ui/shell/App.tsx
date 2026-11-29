@@ -19,6 +19,7 @@ const theme: Theme = {
 
 function Workspace() {
   const leftOpen = useUi((s) => s.leftOpen);
+  const setLeftOpen = useUi((s) => s.setLeftOpen);
   const inspectorOpen = useUi((s) => s.inspectorOpen);
   const { selection } = useArchitecture();
   const showInspector = !!selection && inspectorOpen;
@@ -26,11 +27,22 @@ function Workspace() {
     <div className={`workspace${leftOpen ? '' : ' left-closed'}${showInspector ? ' with-inspector' : ''}`}>
       {leftOpen && (
         <aside className="left" aria-label="Design configuration">
+          <div className="left-head">
+            <strong>Design configuration</strong>
+            <button type="button" className="btn sm" onClick={() => setLeftOpen(false)} aria-label="Hide design panel" title="Hide design panel" data-testid="hide-left">
+              ‹ Hide
+            </button>
+          </div>
           <ConfigPanel />
         </aside>
       )}
       <main className="center">
         <ArchitectureCanvas />
+        {!leftOpen && (
+          <button type="button" className="left-tab" onClick={() => setLeftOpen(true)} aria-label="Show design panel" title="Show design panel" data-testid="show-left">
+            › Design
+          </button>
+        )}
       </main>
       {showInspector && <Inspector />}
     </div>
