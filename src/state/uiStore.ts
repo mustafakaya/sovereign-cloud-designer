@@ -40,7 +40,7 @@ export const useUi = create<UiState>((set) => ({
   scenario: 'overview',
   selection: null,
   layerOverrides: {},
-  openSections: ['workloads'],
+  openSections: ['sovereignty', 'connectivity'],
   leftOpen: initialLeftOpen(),
   inspectorOpen: true,
   outline: false,

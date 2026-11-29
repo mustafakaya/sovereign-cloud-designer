@@ -28,6 +28,24 @@ const scale = (page: Page) =>
   });
 
 test.describe('single-viewport architecture', () => {
+  test('opens Sovereignty and Connectivity by default while keeping Workloads collapsed', async ({ page }) => {
+    await open(page);
+    const sovereignty = page.getByRole('button', { name: /^Sovereignty/ });
+    const connectivity = page.getByRole('button', { name: /^Connectivity/ });
+    const workloads = page.getByRole('button', { name: /^Workloads/ });
+    await expect(sovereignty).toHaveAttribute('aria-expanded', 'true');
+    await expect(connectivity).toHaveAttribute('aria-expanded', 'true');
+    await expect(workloads).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByTestId('field-project')).toBeVisible();
+    await expect(page.getByTestId('field-region')).toBeVisible();
+    await workloads.click();
+    await expect(page.getByTestId('field-vm')).toBeVisible();
+    await page.reload();
+    await expect(sovereignty).toHaveAttribute('aria-expanded', 'true');
+    await expect(connectivity).toHaveAttribute('aria-expanded', 'true');
+    await expect(workloads).toHaveAttribute('aria-expanded', 'false');
+  });
+
   test('loads without console errors or failed requests', async ({ page }) => {
     const problems: string[] = [];
     page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));

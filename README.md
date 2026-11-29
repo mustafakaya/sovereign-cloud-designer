@@ -52,6 +52,8 @@ The plan considered ELK.js. The architecture has a fixed vertical hierarchy, gen
 - `designStore` (Zustand): the design, persisted to `localStorage` under `spcd-v12`. Saved designs from v7 and v11 are migrated field by field (`src/domain/persistence.ts`). Invalid values are dropped individually.
 - `uiStore`: scenario, selection, layer overrides, open panels.
 
+The design configuration starts with Sovereignty and Connectivity expanded; other sections start collapsed.
+
 ### Source layout
 
 ```
