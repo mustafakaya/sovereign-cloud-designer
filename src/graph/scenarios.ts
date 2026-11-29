@@ -26,7 +26,7 @@ export const SCENARIOS: ScenarioDef[] = [
   { id: 'ai', label: 'Sovereign AI', description: 'Model serving, pipelines and GPU infrastructure.', focusLayers: ['ai'], expandLayers: ['ai', 'physical'], highlight: ['inference', 'rag', 'agent', 'aipipeline'], baseline: BASELINE },
   { id: 'tenancy', label: 'Multi-tenancy', description: 'Operator boundary to tenant workloads.', focusLayers: ['tenancy', 'platform'], expandLayers: ['tenancy', 'platform'], highlight: ['tenancy'], baseline: BASELINE },
   { id: 'infrastructure', label: 'Infrastructure', description: 'Topology, racks, nodes, storage and network.', focusLayers: ['platform', 'physical'], expandLayers: ['platform', 'physical'], highlight: ['workload', 'storage'], baseline: BASELINE },
-  { id: 'security', label: 'Security', description: 'Identity, policy, protection and trust boundaries.', focusLayers: ['control'], expandLayers: ['control', 'services'], highlight: ['governance', 'management'], baseline: BASELINE },
+  { id: 'security', label: 'Security', description: 'Identity, policy, protection, connectivity path and trust boundaries.', focusLayers: ['control', 'connectivity'], expandLayers: ['control', 'connectivity', 'services'], highlight: ['governance', 'management'], baseline: BASELINE },
   { id: 'dr', label: 'Disaster Recovery', description: 'Secondary site, replication and recovery capacity.', focusLayers: ['secondary', 'physical'], expandLayers: ['secondary', 'physical'], highlight: ['replication'], baseline: BASELINE },
 ];
 
@@ -66,7 +66,7 @@ export interface ViewState {
   selectedIds: Set<string>;
 }
 
-const LAYERS: LayerId[] = ['site', 'control', 'ai', 'services', 'tenancy', 'platform', 'physical', 'secondary'];
+const LAYERS: LayerId[] = ['site', 'control', 'connectivity', 'ai', 'services', 'tenancy', 'platform', 'physical', 'secondary'];
 
 export function computeView(graph: ArchGraph, scenario: ScenarioId, overrides: Partial<Record<LayerId, LayerMode>>, selection: Selection): ViewState {
   const def = scenarioDef(scenario);
@@ -75,7 +75,7 @@ export function computeView(graph: ArchGraph, scenario: ScenarioId, overrides: P
   for (const n of graph.nodes) if (n.parentId) children.set(n.parentId, [...(children.get(n.parentId) ?? []), n]);
 
   const leaves = graph.nodes.filter((n) => n.render !== 'group' && n.render !== 'frame');
-  const autoExpand = scenario === 'overview' && leaves.length <= 18;
+  const autoExpand = scenario === 'overview' && leaves.length <= 22;
   const layerMode = {} as Record<LayerId, LayerMode>;
   for (const l of LAYERS) layerMode[l] = overrides[l] ?? (autoExpand || def.expandLayers.includes(l) ? 'expanded' : 'summary');
 

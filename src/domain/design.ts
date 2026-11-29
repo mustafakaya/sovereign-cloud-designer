@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CONNECTIVITY_IDS, REGION_NAMES, TRANSPORTS } from './catalog/connectivity';
 
 export const MODES = ['Connected', 'Disconnected'] as const;
 export const TOPOLOGIES = ['Hyperconverged', 'Rack-aware cluster', 'Disaggregated', 'Multi-rack'] as const;
@@ -72,6 +73,9 @@ const n = (k: NumericKey) => z.number().min(RANGES[k][0]).max(RANGES[k][1]);
 export const designSchema = z.object({
   project: z.string().max(120),
   mode: z.enum(MODES),
+  region: z.enum(REGION_NAMES),
+  connectivity: z.enum(CONNECTIVITY_IDS),
+  privateTransport: z.enum(TRANSPORTS),
   topology: z.enum(TOPOLOGIES),
   // sovereignty requirements
   dataResidency: z.boolean(),
@@ -147,6 +151,9 @@ export type Design = z.infer<typeof designSchema>;
 export const initial: Design = {
   project: 'New sovereign cloud design',
   mode: 'Connected',
+  region: 'Not selected',
+  connectivity: 'Enterprise proxy + Arc gateway',
+  privateTransport: 'ExpressRoute',
   topology: 'Hyperconverged',
   dataResidency: false,
   operatorSovereignty: false,
@@ -213,6 +220,9 @@ export const initial: Design = {
 export const sampleDesign: Design = {
   ...initial,
   project: 'Sovereign private cloud – reference design',
+  region: 'West Europe',
+  connectivity: 'Private path',
+  privateTransport: 'ExpressRoute',
   dataResidency: true,
   operatorSovereignty: true,
   dr: true,

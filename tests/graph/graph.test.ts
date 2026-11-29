@@ -84,7 +84,8 @@ describe('graph generation is reactive to the design', () => {
     expect(ids(disc).has('ctrl.identity')).toBe(true);
     expect(ids(disc).has('svc.azure-monitor')).toBe(false);
     expect(disc.nodes.find((n) => n.id === 'ctrl.mgmt')?.count).toBeGreaterThanOrEqual(3);
-    expect(edge(conn, 'g.control', 'plat.instance')?.flow).toBe('management');
+    expect(edge(conn, 'g.connectivity', 'plat.instance')?.flow).toBe('management');
+    expect(edge(conn, 'g.control', 'g.connectivity')?.flow).toBe('management');
     expect(edge(disc, 'g.control', 'plat.instance')?.flow).toBe('management');
   });
 
@@ -270,6 +271,6 @@ describe('layout', () => {
     const graph = g({ ...sampleDesign, ai: ['RAG', 'Agentic AI'] });
     const { bounds } = layoutGraph(graph, computeView(graph, 'overview', {}, null));
     expect(bounds.w).toBeLessThan(1900);
-    expect(bounds.h).toBeLessThan(1150);
+    expect(bounds.h).toBeLessThan(1170);
   });
 });

@@ -1,5 +1,6 @@
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel } from '@fluentui/react-components';
 import { AI_SCENARIOS, MODEL_CATEGORIES, OEMS, PRICE_PATHS, REPLICATIONS, DR_STRATEGIES, TENANCIES, TOPOLOGIES, type Design } from '../../domain/design';
+import { CONNECTIVITY_IDS, CONNECTIVITY_SOURCE, NO_REGION, REGION_SOURCE, TRANSPORTS, connectivityById, regionByName, regions } from '../../domain/catalog/connectivity';
 import { catalog, statusIn, type Service } from '../../domain/catalog/services';
 import { MODEL_CATALOG_URL, MODEL_SOURCE, modelByName, modelsIn } from '../../domain/catalog/models';
 import { gpuOptions, gpuSupport } from '../../domain/catalog/gpus';
@@ -72,11 +73,46 @@ function SovereigntySection() {
 
 function ConnectivitySection() {
   const mode = useDesign((s) => s.design.mode);
+  const region = useDesign((s) => s.design.region);
+  const connectivity = useDesign((s) => s.design.connectivity);
+  const set = useDesign((s) => s.set);
+  const option = connectivityById(connectivity);
+  const selected = regionByName(region);
   return (
     <>
       <Segmented k="mode" label="Operating mode" options={['Connected', 'Disconnected']} />
-      <p className="note">{mode === 'Connected' ? 'Azure-hosted management services are shown in the Azure region plane above the datacenter.' : 'A local management plane replaces Azure-hosted management; at least 3 reference management nodes are modeled.'}</p>
-      {mode === 'Disconnected' && <NumField k="managementNodes" label="Local management nodes" hint="0 = reference minimum (3)" />}
+      {mode === 'Disconnected' && (
+        <>
+          <p className="note">A local management plane replaces Azure-hosted management; at least 3 reference management nodes are modeled. No Azure region or outbound path is used.</p>
+          <NumField k="managementNodes" label="Local management nodes" hint="0 = reference minimum (3)" />
+        </>
+      )}
+      {mode === 'Connected' && (
+        <>
+          <div className="field">
+            <label htmlFor="region-select">Azure region</label>
+            <select id="region-select" value={region} data-testid="field-region" onChange={(e) => set('region', e.target.value)}>
+              <option value={NO_REGION}>{NO_REGION}</option>
+              {(['Azure public', 'Azure Government'] as const).map((cloud) => (
+                <optgroup key={cloud} label={cloud}>
+                  {regions.filter((r) => r.cloud === cloud).map((r) => <option key={r.name} value={r.name}>{r.name}{r.preview ? ' (preview)' : ''}</option>)}
+                </optgroup>
+              ))}
+            </select>
+            <small className="hint">{selected ? `${selected.cloud}. Regions support clusters deployed anywhere in the world.` : 'Where the Azure Local control-plane resources are created.'}</small>
+          </div>
+          <SelectField k="connectivity" label="Outbound connectivity" options={CONNECTIVITY_IDS} />
+          <dl className="facts" data-testid="connectivity-facts">
+            <dt>Firewall allow list</dt><dd>{option.allowList}</dd>
+            <dt>Enterprise proxy</dt><dd>{option.privatePath ? 'Azure Firewall explicit proxy' : option.proxy ? 'Yes' : 'No'}</dd>
+            <dt>Arc gateway</dt><dd>{option.arcGateway ? 'Yes' : 'No'}</dd>
+          </dl>
+          <p className="note">{option.summary}</p>
+          {option.privatePath && <SelectField k="privateTransport" label="Private connection" options={TRANSPORTS} hint="Needs Azure Local 2608 or later, Azure Firewall Standard/Premium and an Arc gateway resource." />}
+          <p className="note"><a href={REGION_SOURCE} target="_blank" rel="noreferrer">Supported regions ↗</a> · <a href={CONNECTIVITY_SOURCE} target="_blank" rel="noreferrer">Connectivity options ↗</a></p>
+        </>
+      )}
+      <Recs scope="connectivity" />
     </>
   );
 }

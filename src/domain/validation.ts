@@ -2,6 +2,7 @@ import type { Design } from './design';
 import { catalog, statusIn } from './catalog/services';
 import { gpuSupport } from './catalog/gpus';
 import { qualifyOEM } from './catalog/oem';
+import { connectivityById, regionByName } from './catalog/connectivity';
 import { calculate, type Calc } from './sizing';
 
 export type FindingScope = 'sovereignty' | 'connectivity' | 'services' | 'tenancy' | 'infrastructure' | 'oem' | 'ai' | 'security' | 'dr' | 'commercial';
@@ -78,6 +79,8 @@ export function findings(d: Design, c: Calc = calculate(d)): Finding[] {
     add('Review', 'connectivity', 'Disconnected control plane capacity is modeled separately as at least 3 reference management nodes; verify exact requirements.');
   }
 
+  if (d.mode === 'Connected') connectedFindings(d, add);
+
   if (d.airGap && d.mode === 'Connected') {
     add('Review', 'sovereignty', 'An air-gap requirement conflicts with Connected mode. Switch to Disconnected or document the approved exception.');
   }
@@ -88,6 +91,53 @@ export function findings(d: Design, c: Calc = calculate(d)): Finding[] {
     add('Review', 'sovereignty', 'Customer key control in Disconnected mode needs a local key-management approach; Azure Key Vault is not available here.');
   }
   return out;
+}
+
+type Add = (level: Finding['level'], scope: FindingScope, text: string) => void;
+
+/** Region and outbound-connectivity rules from the Azure Local documentation. Connected mode only. */
+function connectedFindings(d: Design, add: Add) {
+  const region = regionByName(d.region);
+  const option = connectivityById(d.connectivity);
+
+  if (!region) {
+    add('Review', 'connectivity', 'Azure region not selected. Choose the Azure region where the Azure Local control-plane resources will be created.');
+  } else {
+    if (region.preview) add('Review', 'connectivity', `${region.name} is a preview region for Azure Local.`);
+    if (d.topology === 'Multi-rack' && !region.multiRack) {
+      add('Blocker', 'connectivity', `${region.name} is not a listed multi-rack control-plane region. Documented regions: East US, Australia East and South Central US.`);
+    }
+    if (d.topology === 'Disaggregated' && !region.disaggregated) {
+      add('Review', 'connectivity', `${region.name} is not listed for disaggregated deployments; confirm with engineering.`);
+    }
+    if (region.cloud === 'Azure Government' && d.services.includes('Foundry Local')) {
+      add('Review', 'connectivity', 'The documented Foundry Local on Azure Local region list contains no Azure Government regions; confirm availability.');
+    }
+  }
+
+  switch (d.connectivity) {
+    case 'Direct outbound':
+      add('Review', 'connectivity', 'Direct outbound needs more than 100 FQDNs on the perimeter firewall and is documented as best for labs or small isolated environments.');
+      break;
+    case 'Enterprise proxy':
+      add('Info', 'connectivity', 'Enterprise proxy alone still needs more than 100 FQDNs allowed, and SSL inspection must be disabled for Azure Local endpoints. Adding Arc gateway reduces the allow list.');
+      break;
+    case 'Arc gateway':
+      add('Info', 'connectivity', 'Arc gateway leaves fewer than 30 endpoints on the allow list (about 23 FQDNs remain). SSL inspection is not supported for Arc gateway endpoints.');
+      break;
+    case 'Private path':
+      add('Review', 'connectivity', `Private path over ${d.privateTransport} requires Azure Local 2608 or later for new deployments, Azure Firewall Standard or Premium with explicit proxy, an AzureFirewallSubnet of /26 or larger, and an Arc gateway resource. Microsoft does not validate variations of this architecture.`);
+      break;
+  }
+  if (option.privatePath && d.services.includes('Azure Key Vault')) {
+    add('Review', 'connectivity', 'Azure Local requires public network access on the Azure Key Vault it uses; this can conflict with a private-only connectivity policy.');
+  }
+  if (d.topology === 'Multi-rack' && !option.privatePath) {
+    add('Info', 'connectivity', 'The documented multi-rack architecture uses Azure ExpressRoute to connect on-premises infrastructure to Azure.');
+  }
+  if ((d.dataResidency || d.operatorSovereignty) && !option.privatePath) {
+    add('Info', 'sovereignty', 'A sovereignty requirement is set while Azure Local connects over a public path. Private path keeps outbound traffic off the public internet.');
+  }
 }
 
 export const countByLevel = (list: Finding[]) => ({

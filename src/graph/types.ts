@@ -1,6 +1,6 @@
 import type { Status } from '../domain/catalog/services';
 
-export type LayerId = 'site' | 'control' | 'ai' | 'services' | 'tenancy' | 'platform' | 'physical' | 'secondary';
+export type LayerId = 'site' | 'control' | 'connectivity' | 'ai' | 'services' | 'tenancy' | 'platform' | 'physical' | 'secondary';
 export type ScenarioId = 'overview' | 'ai' | 'tenancy' | 'infrastructure' | 'security' | 'dr';
 export type FlowId = 'management' | 'governance' | 'workload' | 'storage' | 'inference' | 'rag' | 'agent' | 'aipipeline' | 'tenancy' | 'replication';
 export type RenderType = 'group' | 'frame' | 'chip' | 'stack' | 'tenants';

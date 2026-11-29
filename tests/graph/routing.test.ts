@@ -14,10 +14,13 @@ const setup = (over = {}, scenario: Parameters<typeof computeView>[1] = 'securit
 };
 
 describe('edge routing', () => {
+  const crossing = (visible: ReturnType<typeof setup>['visible']) =>
+    visible.filter((e) => (e.edge.flow === 'management' || e.edge.flow === 'governance') && (e.target === 'plat.instance' || e.source === 'plat.instance'));
+
   it('routes management and governance through the gutter left of the datacenter, never through the layers', () => {
     const { boxes, routes, visible } = setup();
     const site = boxes.get('site.primary')!;
-    const control = visible.filter((e) => e.edge.flow === 'management' || e.edge.flow === 'governance');
+    const control = crossing(visible);
     expect(control.length).toBeGreaterThan(3);
     for (const ev of control) {
       const pts = routes.get(ev.edge.id)!.points!;
@@ -29,9 +32,7 @@ describe('edge routing', () => {
 
   it('gives each control-plane edge its own lane', () => {
     const { routes, visible } = setup();
-    const lanes = visible
-      .filter((e) => e.edge.flow === 'governance' || e.edge.flow === 'management')
-      .map((e) => Math.min(...routes.get(e.edge.id)!.points!.map((p) => p.x)));
+    const lanes = crossing(visible).map((e) => Math.min(...routes.get(e.edge.id)!.points!.map((p) => p.x)));
     expect(new Set(lanes).size).toBe(lanes.length);
   });
 

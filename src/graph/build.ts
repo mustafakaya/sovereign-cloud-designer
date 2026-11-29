@@ -3,6 +3,7 @@ import type { Design } from '../domain/design';
 import { GraphBuilder, oemLabel, type Ctx } from './builder';
 import { sovereignAi, hasInferenceCore } from './contributors/ai';
 import { controlPlane } from './contributors/controlPlane';
+import { connectivity } from './contributors/connectivity';
 import { localServices, platform, workloadLinks } from './contributors/datacenter';
 import { disasterRecovery } from './contributors/disasterRecovery';
 import { physical } from './contributors/physical';
@@ -18,8 +19,9 @@ export function buildGraph(d: Design, c: Calc = calculate(d)): ArchGraph {
   const anchors: Ctx['anchors'] = { platform: 'plat.instance', compute: [], storage: [], gpu: null, model: null };
   const ctx: Ctx = { d, c, b, anchors };
 
-  b.frame('frame.root', { kind: 'frame', layer: 'site', label: '', layout: { dir: 'column', gap: 64, pad: 0 } });
+  b.frame('frame.root', { kind: 'frame', layer: 'site', label: '',   layout: { dir: 'column', gap: 48, pad: 0 } });
   controlPlane(ctx);
+    connectivity(ctx);
   b.frame('frame.sites', { kind: 'frame', layer: 'site', parentId: 'frame.root', label: '', layout: { dir: 'row', gap: 72, pad: 0 } });
   b.group('site.primary', {
     kind: 'site', layer: 'site', parentId: 'frame.sites', label: d.dr ? 'Primary sovereign datacenter' : 'Sovereign datacenter',

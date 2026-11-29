@@ -2,6 +2,7 @@ import { OEMS, REPLICATIONS, DR_STRATEGIES, TENANCIES, TOPOLOGIES } from '../../
 import { benchmarks, modelByName, modelsIn } from '../../domain/catalog/models';
 import { gpuOptions, gpuSupport } from '../../domain/catalog/gpus';
 import { qualifyOEM } from '../../domain/catalog/oem';
+import { CONNECTIVITY_IDS, NO_REGION, TRANSPORTS, connectivityById, regions } from '../../domain/catalog/connectivity';
 import { serviceByLabel, statusIn } from '../../domain/catalog/services';
 import type { FindingScope } from '../../domain/validation';
 import { useDesign } from '../../state/designStore';
@@ -14,6 +15,7 @@ import { GlyphIcon } from '../canvas/Glyph';
 import { iconUrl } from '../icons';
 
 const KIND_SCOPE: Record<string, FindingScope[]> = {
+  'conn-region': ['connectivity'], 'conn-transport': ['connectivity'], 'conn-proxy': ['connectivity'], 'conn-firewall': ['connectivity'], 'conn-gateway': ['connectivity'], 'connectivity-layer': ['connectivity'],
   'compute-nodes': ['infrastructure', 'oem'], gpu: ['ai'], 'ai-model': ['ai'], 'ai-runtime': ['ai', 'services'], 'ai-stage': ['ai'], 'ai-group': ['ai'], 'ai-layer': ['ai'],
   'tenancy-stage': ['tenancy'], tenants: ['tenancy'], 'tenancy-layer': ['tenancy'], 'dr-nodes': ['dr'], 'dr-platform': ['dr'], 'dr-capacity': ['dr'], site: ['dr', 'sovereignty'],
   'azure-service': ['services', 'security'], 'local-service': ['services', 'security'], 'control-plane': ['connectivity', 'sovereignty'], k8s: ['services'], vms: ['services'],
@@ -193,6 +195,29 @@ function NodeConfig({ node }: { node: ArchNode }) {
           {d.mode === 'Disconnected' && <NumField k="managementNodes" label="Management nodes" hint="0 = reference minimum (3)" />}
         </Section>
       );
+    case 'conn-region':
+    case 'conn-transport':
+    case 'conn-proxy':
+    case 'conn-firewall':
+    case 'conn-gateway':
+    case 'connectivity-layer': {
+      const opt = connectivityById(d.connectivity);
+      return (
+        <Section title="Connectivity" testid="insp-config">
+          <div className="field">
+            <label htmlFor="insp-region">Azure region</label>
+            <select id="insp-region" value={d.region} data-testid="field-region" onChange={(e) => useDesign.getState().set('region', e.target.value)}>
+              <option value={NO_REGION}>{NO_REGION}</option>
+              {regions.map((r) => <option key={r.name} value={r.name}>{r.name} · {r.cloud}{r.preview ? ' (preview)' : ''}</option>)}
+            </select>
+          </div>
+          <SelectField k="connectivity" label="Outbound connectivity" options={CONNECTIVITY_IDS} />
+          {opt.privatePath && <SelectField k="privateTransport" label="Private connection" options={TRANSPORTS} />}
+          <Facts rows={[['Firewall allow list', opt.allowList], ['Enterprise proxy', opt.privatePath ? 'Azure Firewall explicit proxy' : opt.proxy ? 'Yes' : 'No'], ['Arc gateway', opt.arcGateway ? 'Yes' : 'No']]} />
+          <p className="note">{opt.summary}</p>
+        </Section>
+      );
+    }
     case 'platform-instance':
     case 'platform-layer':
       return (

@@ -154,6 +154,7 @@ dl.facts .fact { display: contents; }
 .group-toggle:hover { border-color: #b9cbdc; background: #fff; }
 .boundary { color: var(--green); display: inline-flex; }
 .layer-control { background: #eef6fd; border-color: #b4d3ef; } .layer-control .group-head { color: var(--azure-dark); }
+.layer-connectivity { background: #f1f8fe; border: 1.5px dashed #8fbfe6; } .layer-connectivity .group-head { color: var(--azure-dark); }
 .layer-site { background: #f2faf5; border: 2px dashed #8fcbaa; } .layer-site .group-head { color: var(--green); }
 .layer-ai { background: #f6f1fd; border-color: #d3c2f0; } .layer-ai .group-head { color: var(--purple); }
 .layer-services { background: #fbfdff; border-color: #c9dcee; } .layer-services .group-head { color: var(--azure-dark); }

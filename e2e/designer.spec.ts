@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 const SAMPLE = {
-  project: 'E2E sample', dataResidency: true, dr: true, vm: 120, k8s: true, k8sCpu: 48, k8sRam: 192, growth: 30, failureReserve: 1,
+  project: 'E2E sample', region: 'West Europe', connectivity: 'Private path', dataResidency: true, dr: true, vm: 120, k8s: true, k8sCpu: 48, k8sRam: 192, growth: 30, failureReserve: 1,
   tenancy: 'Dedicated per tenant', tenantCount: 3, oem: 'Dell',
   services: ['Azure Local VMs', 'AKS', 'Container Registry', 'SQL Server (IaaS)', 'Foundry Local', 'Defender for Cloud', 'Trusted Launch VMs'],
   ai: ['RAG', 'Agentic AI'],
@@ -156,6 +156,41 @@ test.describe('reactive architecture', () => {
     await expect(page.getByTestId('config-panel')).toHaveCount(0);
   });
 
+  test('Azure region and outbound connectivity options drive the connectivity layer', async ({ page }) => {
+    await open(page);
+    await section(page, 'Connectivity');
+    await expect(page.locator('#region-select option')).toHaveCount(11);
+    await expect(page.locator('#region-select optgroup')).toHaveCount(2);
+    await expect(node(page, 'conn.region')).toContainText('not selected');
+    await page.getByTestId('field-region').selectOption('West Europe');
+    await expect(node(page, 'conn.region')).toContainText('West Europe');
+    await expect(node(page, 'conn.region')).toContainText('Azure public');
+
+    await page.getByTestId('field-connectivity').selectOption('Private path');
+    await expect(node(page, 'conn.firewall')).toBeVisible();
+    await expect(node(page, 'conn.transport')).toContainText('ExpressRoute');
+    await page.getByTestId('field-privateTransport').selectOption('Site-to-site VPN');
+    await expect(node(page, 'conn.transport')).toContainText('Site-to-site VPN');
+
+    await page.getByTestId('field-connectivity').selectOption('Direct outbound');
+    await expect(node(page, 'conn.arcgw')).toHaveCount(0);
+    await expect(node(page, 'conn.transport')).toContainText('Public internet');
+    await expect(page.getByTestId('connectivity-facts')).toContainText('More than 100 FQDNs');
+
+    await page.getByTestId('mode-Disconnected').click();
+    await expect(node(page, 'g.connectivity')).toHaveCount(0);
+    await expect(page.getByTestId('field-region')).toHaveCount(0);
+  });
+
+  test('a multi-rack design in an unlisted region is a blocker with a one-click fix', async ({ page }) => {
+    await open(page, { ...SAMPLE, topology: 'Multi-rack', region: 'West Europe', vm: 400 });
+    await page.getByTestId('findings-button').click();
+    await expect(page.getByTestId('findings-popover')).toContainText('West Europe is not a listed multi-rack control-plane region');
+    await section(page, 'Connectivity');
+    await page.getByRole('button', { name: 'Use East US' }).click();
+    await expect(page.getByTestId('findings-popover')).not.toContainText('not a listed multi-rack');
+  });
+
   test('state persists across reloads', async ({ page }) => {
     await open(page);
     await section(page, 'Workloads');
@@ -221,7 +256,7 @@ test.describe('scenarios', () => {
     await expect(node(page, 'rag.embed')).toHaveCount(0);
     await expect(node(page, 'g.ai')).toBeVisible();
     await page.getByTestId('toggle-g.platform').click();
-    await expect(page.locator('[data-testid="rf__edge-management:g.control>plat.instance"]')).toBeAttached();
+    await expect(page.locator('[data-testid="rf__edge-management:g.connectivity>plat.instance"]')).toBeAttached();
     await page.getByTestId('toggle-g.ai').click();
     await expect(node(page, 'rag.embed')).toBeVisible();
   });

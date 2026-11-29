@@ -18,7 +18,7 @@ export function SummaryDialog() {
             <div className="summary" data-testid="summary">
               <section>
                 <h4>Architecture</h4>
-                <p>{d.mode} operations · {d.topology} · {d.tenancy}{d.dr ? ` · DR (${d.drStrategy}, ${d.replication})` : ''}{d.ai.length ? ` · AI: ${d.ai.join(', ')}` : ''}</p>
+                <p>{d.mode} operations{d.mode === 'Connected' ? ` · ${d.region === 'Not selected' ? 'Azure region not selected' : d.region} · ${d.connectivity}${d.connectivity === 'Private path' ? ` over ${d.privateTransport}` : ''}` : ''} · {d.topology} · {d.tenancy}{d.dr ? ` · DR (${d.drStrategy}, ${d.replication})` : ''}{d.ai.length ? ` · AI: ${d.ai.join(', ')}` : ''}</p>
               </section>
               <section>
                 <h4>Infrastructure sizing</h4>

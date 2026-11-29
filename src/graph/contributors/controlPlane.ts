@@ -39,7 +39,7 @@ export function controlPlane({ d, c, b }: Ctx) {
         meta: { service: label },
       });
     }
-    b.link('g.control', 'plat.instance', 'management', 'Azure Arc · management', 'Azure Arc connects the Azure Local instance to Azure-hosted management, governance and lifecycle services.', true);
+    b.link('g.connectivity', 'plat.instance', 'management', 'Azure Arc · management', 'Azure Arc connects the Azure Local instance to Azure-hosted management, governance and lifecycle services over the configured connectivity path.', true);
     b.link(svcId('Microsoft Entra ID'), 'plat.instance', 'governance', 'Identity', 'Microsoft Entra ID provides cloud identity for management and access.');
     b.link(svcId('Azure Policy'), 'plat.instance', 'governance', 'Policy', 'Azure Policy evaluates and enforces governance on the Azure Local instance.');
     b.link(svcId('Defender for Cloud'), 'plat.instance', 'governance', 'Security posture', 'Defender for Cloud assesses security posture and threats.');

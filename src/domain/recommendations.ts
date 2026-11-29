@@ -14,6 +14,15 @@ export interface Recommendation {
 /** Suggestions only. Nothing here asserts product support; unknown stays unknown. */
 export function recommend(d: Design, c: Calc): Recommendation[] {
   const out: Recommendation[] = [];
+  if (d.mode === 'Connected' && (d.dataResidency || d.operatorSovereignty || d.airGap) && d.connectivity !== 'Private path') {
+    out.push({ id: 'private-path', scope: 'connectivity', text: 'Sovereignty requirements point to a private path (Azure Firewall explicit proxy + Arc gateway over ExpressRoute or VPN).', action: { label: 'Use private path', patch: { connectivity: 'Private path' } } });
+  }
+  if (d.mode === 'Connected' && ['Direct outbound', 'Enterprise proxy', 'Arc gateway'].includes(d.connectivity)) {
+    out.push({ id: 'proxy-arcgw', scope: 'connectivity', text: 'The documentation recommends enterprise proxy plus Arc gateway for new production deployments on a public path.', action: { label: 'Use proxy + Arc gateway', patch: { connectivity: 'Enterprise proxy + Arc gateway' } } });
+  }
+  if (d.mode === 'Connected' && d.topology === 'Multi-rack' && d.region !== 'Not selected' && !['East US', 'Australia East', 'South Central US'].includes(d.region)) {
+    out.push({ id: 'multirack-region', scope: 'connectivity', text: 'Multi-rack control plane is documented in East US, Australia East and South Central US.', action: { label: 'Use East US', patch: { region: 'East US' } } });
+  }
   if (d.airGap && d.mode === 'Connected') {
     out.push({ id: 'airgap-mode', scope: 'sovereignty', text: 'An air-gap requirement points to Disconnected operations.', action: { label: 'Switch to Disconnected', patch: { mode: 'Disconnected' } } });
   }

@@ -35,10 +35,12 @@ export function routeEdges(graph: ArchGraph, views: EdgeView[], boxes: Map<strin
   const layerOf = new Map(graph.nodes.map((n) => [n.id, n.layer]));
   const routes = new Map<string, Route>();
   const site = boxes.get('site.primary');
-  const control = boxes.get('g.control');
   let ctrlLane = 0;
+  const upper = (layer: string | undefined) => (layer === 'connectivity' ? boxes.get('g.connectivity') : layer === 'control' ? boxes.get('g.control') : undefined);
+  // Management takes the lane closest to the datacenter.
+  const ordered = [...views].sort((a, b) => Number(b.edge.flow === 'management') - Number(a.edge.flow === 'management'));
 
-  for (const ev of views) {
+  for (const ev of ordered) {
     const s = boxes.get(ev.source);
     const t = boxes.get(ev.target);
     if (!s || !t) continue;
@@ -50,17 +52,19 @@ export function routeEdges(graph: ArchGraph, views: EdgeView[], boxes: Map<strin
       const a = mid(s, 'r');
       const b = mid(t, 'l');
       route = { sourceHandle: 'r', targetHandle: 'l', points: [a, { x: b.x, y: a.y }].concat(b.y === a.y ? [] : [b]), length: Math.abs(b.x - a.x) };
-    } else if (site && control && sl === 'control' && tl === 'platform') {
+    } else if (site && upper(sl) && tl === 'platform') {
+      const ref = upper(sl)!;
       const gx = site.x - GUTTER - ctrlLane * LANE;
-      const y1 = control.y + control.h + 16 + ctrlLane * 7;
+      const y1 = ref.y + ref.h + 14 + ctrlLane * 5;
       ctrlLane++;
       const a = mid(s, 'b');
       const b = mid(t, 'l');
       const pts = [a, { x: a.x, y: y1 }, { x: gx, y: y1 }, { x: gx, y: b.y }, b];
       route = { sourceHandle: 'b', targetHandle: 'l', points: pts, length: polyLength(pts), labelAt: ev.edge.flow === 'management' ? { x: gx + 120, y: y1 } : undefined };
-    } else if (site && control && sl === 'platform' && tl === 'control') {
+    } else if (site && sl === 'platform' && upper(tl)) {
+      const ref = upper(tl)!;
       const gx = site.x - GUTTER - ctrlLane * LANE;
-      const y1 = control.y + control.h + 16 + ctrlLane * 7;
+      const y1 = ref.y + ref.h + 14 + ctrlLane * 5;
       ctrlLane++;
       const a = mid(s, 'l');
       const b = mid(t, 'b');
