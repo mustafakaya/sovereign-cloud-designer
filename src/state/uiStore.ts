@@ -1,0 +1,53 @@
+import { create } from 'zustand';
+import type { LayerId, ScenarioId } from '../graph/types';
+import type { LayerMode, Selection } from '../graph/scenarios';
+
+export type SectionId = 'sovereignty' | 'connectivity' | 'workloads' | 'services' | 'tenancy' | 'infrastructure' | 'oem' | 'ai' | 'security' | 'bcdr' | 'commercial';
+
+interface UiState {
+  scenario: ScenarioId;
+  selection: Selection;
+  layerOverrides: Partial<Record<LayerId, LayerMode>>;
+  openSections: SectionId[];
+  leftOpen: boolean;
+  inspectorOpen: boolean;
+  outline: boolean;
+  summaryOpen: boolean;
+  setScenario: (s: ScenarioId) => void;
+  select: (s: Selection) => void;
+  setLayerMode: (layer: LayerId, mode: LayerMode | undefined) => void;
+  toggleSection: (id: SectionId) => void;
+  openSection: (id: SectionId) => void;
+  setOpenSections: (ids: SectionId[]) => void;
+  setLeftOpen: (open: boolean) => void;
+  setInspectorOpen: (open: boolean) => void;
+  setOutline: (on: boolean) => void;
+  setSummaryOpen: (on: boolean) => void;
+}
+
+export const useUi = create<UiState>((set) => ({
+  scenario: 'overview',
+  selection: null,
+  layerOverrides: {},
+  openSections: ['workloads'],
+  leftOpen: true,
+  inspectorOpen: true,
+  outline: false,
+  summaryOpen: false,
+  setScenario: (scenario) => set({ scenario }),
+  select: (selection) => set((s) => ({ selection, inspectorOpen: selection ? true : s.inspectorOpen })),
+  setLayerMode: (layer, mode) =>
+    set((s) => {
+      const next = { ...s.layerOverrides };
+      if (mode) next[layer] = mode;
+      else delete next[layer];
+      return { layerOverrides: next };
+    }),
+  toggleSection: (id) => set((s) => ({ openSections: s.openSections.includes(id) ? s.openSections.filter((x) => x !== id) : [...s.openSections, id] })),
+  openSection: (id) => set((s) => ({ openSections: s.openSections.includes(id) ? s.openSections : [...s.openSections, id], leftOpen: true })),
+  setOpenSections: (openSections) => set({ openSections }),
+  setLeftOpen: (leftOpen) => set({ leftOpen }),
+  setInspectorOpen: (inspectorOpen) => set({ inspectorOpen }),
+  setOutline: (outline) => set({ outline }),
+  setSummaryOpen: (summaryOpen) => set({ summaryOpen }),
+}));

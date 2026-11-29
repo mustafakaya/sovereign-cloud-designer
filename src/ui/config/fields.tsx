@@ -1,0 +1,93 @@
+import { useEffect, useId, useState } from 'react';
+import { Switch } from '@fluentui/react-components';
+import { RANGES, type Design, type NumericKey } from '../../domain/design';
+import { useDesign } from '../../state/designStore';
+
+const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+
+export function NumField({ k, label, unit, hint }: { k: NumericKey; label: string; unit?: string; hint?: string }) {
+  const value = useDesign((s) => s.design[k]) as number;
+  const set = useDesign((s) => s.set);
+  const [min, max, step] = RANGES[k];
+  const [text, setText] = useState(String(value));
+  const id = useId();
+  useEffect(() => {
+    if (Number(text) !== value) setText(String(value));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}{unit && <span className="unit"> ({unit})</span>}</label>
+      <input
+        id={id}
+        type="number"
+        inputMode="decimal"
+        min={min}
+        max={max}
+        step={step}
+        value={text}
+        data-testid={`field-${k}`}
+        onChange={(e) => {
+          setText(e.target.value);
+          const n = parseFloat(e.target.value);
+          if (Number.isFinite(n)) set(k, clamp(n, min, max) as Design[NumericKey]);
+        }}
+        onBlur={() => setText(String(value))}
+      />
+      {hint && <small className="hint">{hint}</small>}
+    </div>
+  );
+}
+
+export function TextField({ k, label, placeholder }: { k: 'project' | 'sku' | 'catalogId'; label: string; placeholder?: string }) {
+  const value = useDesign((s) => s.design[k]);
+  const set = useDesign((s) => s.set);
+  const id = useId();
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <input id={id} type="text" value={value} placeholder={placeholder} data-testid={`field-${k}`} onChange={(e) => set(k, e.target.value as Design[typeof k])} />
+    </div>
+  );
+}
+
+export function SelectField<K extends keyof Design>({ k, label, options, hint, onChange }: { k: K; label: string; options: readonly string[]; hint?: string; onChange?: (v: string) => void }) {
+  const value = useDesign((s) => s.design[k]) as string;
+  const set = useDesign((s) => s.set);
+  const id = useId();
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <select id={id} value={value} data-testid={`field-${k}`} onChange={(e) => (onChange ? onChange(e.target.value) : set(k, e.target.value as Design[K]))}>
+        {options.map((o) => <option key={o}>{o}</option>)}
+      </select>
+      {hint && <small className="hint">{hint}</small>}
+    </div>
+  );
+}
+
+export function Toggle({ k, label, hint }: { k: 'k8s' | 'dr' | 'ahub' | 'dataResidency' | 'operatorSovereignty' | 'airGap' | 'keyControl'; label: string; hint?: string }) {
+  const checked = useDesign((s) => s.design[k]);
+  const set = useDesign((s) => s.set);
+  return (
+    <div className="field toggle">
+      <Switch checked={checked} label={label} data-testid={`toggle-${k}`} onChange={(_, d) => set(k, d.checked as Design[typeof k])} />
+      {hint && <small className="hint">{hint}</small>}
+    </div>
+  );
+}
+
+export function Segmented<K extends keyof Design>({ k, label, options }: { k: K; label: string; options: readonly string[] }) {
+  const value = useDesign((s) => s.design[k]) as string;
+  const set = useDesign((s) => s.set);
+  return (
+    <div className="field">
+      <span className="label" id={`seg-${String(k)}`}>{label}</span>
+      <div className="segmented" role="radiogroup" aria-labelledby={`seg-${String(k)}`}>
+        {options.map((o) => (
+          <button key={o} type="button" role="radio" aria-checked={value === o} className={value === o ? 'on' : ''} data-testid={`seg-${String(k)}-${o}`} onClick={() => set(k, o as Design[K])}>{o}</button>
+        ))}
+      </div>
+    </div>
+  );
+}

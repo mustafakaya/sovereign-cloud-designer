@@ -1,0 +1,39 @@
+import type { Design } from './design';
+import { gpuSupport } from './catalog/gpus';
+import { benchmarks } from './catalog/models';
+import type { Calc } from './sizing';
+import type { FindingScope } from './validation';
+
+export interface Recommendation {
+  id: string;
+  scope: FindingScope;
+  text: string;
+  action?: { label: string; patch: Partial<Design> };
+}
+
+/** Suggestions only. Nothing here asserts product support; unknown stays unknown. */
+export function recommend(d: Design, c: Calc): Recommendation[] {
+  const out: Recommendation[] = [];
+  if (d.airGap && d.mode === 'Connected') {
+    out.push({ id: 'airgap-mode', scope: 'sovereignty', text: 'An air-gap requirement points to Disconnected operations.', action: { label: 'Switch to Disconnected', patch: { mode: 'Disconnected' } } });
+  }
+  if (d.mode === 'Disconnected' && d.services.includes('Azure Monitor')) {
+    out.push({ id: 'local-monitor', scope: 'services', text: 'Replace Azure Monitor with local monitoring (SCOM).', action: { label: 'Use local monitoring', patch: { services: [...d.services.filter((s) => s !== 'Azure Monitor'), 'Local monitoring (SCOM)'] } } });
+  }
+  if (d.ai.length && !gpuSupport.has(d.gpu)) {
+    out.push({ id: 'gpu-supported', scope: 'ai', text: 'Choose a GPU from the published Azure Local GPU assignment table.', action: { label: 'Use NVIDIA A10', patch: { gpu: 'NVIDIA A10' } } });
+  }
+  if (d.ai.length && c.gpuCount === null && d.concurrent <= 8 && benchmarks[d.model]) {
+    out.push({ id: 'gpu-benchmarked', scope: 'ai', text: `A published benchmark exists for ${d.model} on NVIDIA A10; selecting it enables a GPU estimate.`, action: { label: 'Use NVIDIA A10', patch: { gpu: 'NVIDIA A10' } } });
+  }
+  if (d.topology === 'Rack-aware cluster' && (c.cpuNodes > 8 || c.memNodes > 8 || c.storageNodes > 8)) {
+    out.push({ id: 'rack-aware-limit', scope: 'infrastructure', text: 'Sizing exceeds the rack-aware node limit; consider Hyperconverged or Multi-rack.', action: { label: 'Use Hyperconverged', patch: { topology: 'Hyperconverged' } } });
+  }
+  if (d.tenancy !== 'Single tenant' && d.mode === 'Connected' && !d.services.includes('Azure Policy')) {
+    out.push({ id: 'tenant-policy', scope: 'tenancy', text: 'Tenant isolation is usually governed with policy; consider adding Azure Policy.', action: { label: 'Add Azure Policy', patch: { services: [...d.services, 'Azure Policy'] } } });
+  }
+  if (d.dr && d.replication === 'Synchronous' && d.bandwidth < 10) {
+    out.push({ id: 'sync-bandwidth', scope: 'dr', text: 'Synchronous replication is sensitive to inter-site bandwidth and latency; validate the WAN.' });
+  }
+  return out;
+}
