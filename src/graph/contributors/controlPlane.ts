@@ -11,11 +11,11 @@ export function controlPlane({ d, c, b }: Ctx) {
   b.group('g.control', {
     kind: 'control-plane',
     layer: 'control',
-    parentId: 'frame.root',
+    parentId: connected ? 'frame.root' : 'site.primary',
     collapsible: true,
     label: connected ? 'Azure region · management plane' : 'Local management plane · disconnected operations',
     sublabel: connected ? 'Azure-hosted · outside the customer datacenter' : 'Inside the customer boundary · no Azure-hosted dependency',
-    layout: { dir: 'grid', cols: 9, gap: 10, pad: 10 },
+    layout: connected ? { dir: 'grid', cols: 9, gap: 10, pad: 10 } : { dir: 'column', gap: 10, pad: 10 },
     focusIn: ['security'],
     meta: { mode },
   });
@@ -47,6 +47,13 @@ export function controlPlane({ d, c, b }: Ctx) {
     b.link('plat.instance', svcId('Azure Monitor'), 'governance', 'Telemetry', 'Telemetry and logs flow to Azure Monitor.');
     b.link(svcId('Azure Key Vault'), 'plat.instance', 'governance', 'Keys & secrets', 'Azure Key Vault holds keys and secrets for workloads.');
   } else {
+    b.group('ctrl.dependencies', {
+      kind: 'local-management-services',
+      layer: 'control',
+      parentId: 'g.control',
+      label: 'Local management services',
+      layout: { dir: 'grid', cols: 6, gap: 10, pad: 10 },
+    });
     const local: [string, string, string, string, 'Available' | undefined][] = [
       ['ctrl.identity', 'Local identity', 'AD DS / AD FS (customer-provided)', 'ad-fs.svg', 'Available'],
       ['ctrl.dns', 'DNS', 'Customer-provided', 'dns.svg', undefined],
@@ -59,7 +66,7 @@ export function controlPlane({ d, c, b }: Ctx) {
       b.chip(id, {
         kind: 'local-service',
         layer: 'control',
-        parentId: 'g.control',
+        parentId: 'ctrl.dependencies',
         label,
         sublabel,
         icon,
@@ -68,11 +75,27 @@ export function controlPlane({ d, c, b }: Ctx) {
         meta: { service: label },
       });
     }
+    b.group('ctrl.hosting', {
+      kind: 'management-hosting',
+      layer: 'control',
+      parentId: 'g.control',
+      label: 'Control plane hosting',
+      sublabel: 'Dedicated management cluster · separate from workload nodes',
+      layout: { dir: 'row', gap: 96, pad: 10 },
+    });
+    b.chip('ctrl.local', {
+      kind: 'local-control-plane',
+      layer: 'control',
+      parentId: 'ctrl.hosting',
+      label: 'Local control plane',
+      sublabel: 'Runs on dedicated management nodes',
+      icon: 'azure-local.svg',
+    });
     b.stack('ctrl.mgmt', {
       kind: 'mgmt-nodes',
       layer: 'control',
-      parentId: 'g.control',
-      label: 'Management cluster',
+      parentId: 'ctrl.hosting',
+      label: 'Management plane nodes',
       sublabel: 'Reference minimum: 3 nodes',
       count: c.mgmt,
       tile: 'mgmt',
@@ -87,7 +110,7 @@ export function controlPlane({ d, c, b }: Ctx) {
       b.chip(svcId(label), {
         kind: 'azure-service',
         layer: 'control',
-        parentId: 'g.control',
+        parentId: 'ctrl.dependencies',
         label,
         sublabel: svc.note ?? 'Azure-hosted service',
         icon: svc.icon,
@@ -96,14 +119,16 @@ export function controlPlane({ d, c, b }: Ctx) {
         meta: { service: label },
       });
     }
-    b.link('g.control', 'plat.instance', 'management', 'Local control plane', 'The local management plane drives lifecycle and control of the Azure Local instance without an Azure dependency.', true);
+    b.link('ctrl.local', 'ctrl.mgmt', 'management', 'Runs on', 'The local control plane runs on the dedicated management cluster inside the sovereign datacenter. Its capacity is modeled separately from workload nodes.', true);
+    b.link('ctrl.local', 'plat.instance', 'management', 'Local control plane', 'The local management plane drives lifecycle and control of the Azure Local instance without an Azure dependency.', true);
     b.link('ctrl.identity', 'plat.instance', 'governance', 'Local identity', 'Local identity (AD DS / AD FS) authenticates management and access.');
     b.link('ctrl.policy', 'plat.instance', 'governance', 'Policy', 'Local policy implementation governs the instance.');
     b.link('ctrl.updates', 'plat.instance', 'governance', 'Offline updates', 'Offline update repository delivers updates.');
     b.link('plat.instance', 'ctrl.monitor', 'governance', 'Telemetry', 'Telemetry flows to local monitoring.');
     b.link('ctrl.pki', 'ctrl.identity', 'governance', 'Certificates', 'PKI issues certificates used by local identity services.');
   }
-  const grid = b.nodes.find((n) => n.id === 'g.control')!;
-  const count = b.nodes.filter((n) => n.parentId === 'g.control').length;
-  grid.layout = { dir: 'grid', cols: Math.min(9, Math.max(1, count)), gap: 10, pad: 10 };
+  const gridId = connected ? 'g.control' : 'ctrl.dependencies';
+  const grid = b.nodes.find((n) => n.id === gridId)!;
+  const count = b.nodes.filter((n) => n.parentId === gridId).length;
+  grid.layout = { dir: 'grid', cols: Math.min(connected ? 9 : 6, Math.max(1, count)), gap: 10, pad: 10 };
 }

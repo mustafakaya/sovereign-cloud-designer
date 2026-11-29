@@ -36,6 +36,23 @@ describe('edge routing', () => {
     expect(new Set(lanes).size).toBe(lanes.length);
   });
 
+  it('keeps disconnected control-plane routes inside the sovereign datacenter', () => {
+    const { boxes, routes, visible } = setup({ mode: 'Disconnected' });
+    const site = boxes.get('site.primary')!;
+    const control = crossing(visible);
+    expect(control.length).toBeGreaterThan(3);
+    for (const ev of control) {
+      const pts = routes.get(ev.edge.id)!.points!;
+      expect(pts, ev.edge.id).toBeTruthy();
+      for (const p of pts) {
+        expect(p.x, ev.edge.id).toBeGreaterThanOrEqual(site.x);
+        expect(p.x, ev.edge.id).toBeLessThanOrEqual(site.x + site.w);
+        expect(p.y, ev.edge.id).toBeGreaterThanOrEqual(site.y);
+        expect(p.y, ev.edge.id).toBeLessThanOrEqual(site.y + site.h);
+      }
+    }
+  });
+
   it('draws replication as a straight line between the two datacenters', () => {
     const { boxes, routes, visible } = setup({ dr: true }, 'dr');
     const rep = visible.find((e) => e.edge.flow === 'replication')!;

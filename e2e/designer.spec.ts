@@ -155,7 +155,17 @@ test.describe('reactive architecture', () => {
     await expect(node(page, 'svc.azure-arc')).toHaveCount(0);
     const dc = (await node(page, 'site.primary').boundingBox())!;
     const control = (await node(page, 'g.control').boundingBox())!;
-    expect(control.y + control.height).toBeLessThanOrEqual(dc.y);
+    expect(control.x).toBeGreaterThan(dc.x);
+    expect(control.y).toBeGreaterThan(dc.y);
+    expect(control.x + control.width).toBeLessThan(dc.x + dc.width);
+    expect(control.y + control.height).toBeLessThan(dc.y + dc.height);
+    await expect(node(page, 'ctrl.local')).toBeVisible();
+    await expect(node(page, 'ctrl.mgmt')).toHaveAttribute('data-count', '3');
+    await page.getByTestId('scenario-security').click();
+    await expect(page.getByTestId('edge-label-management:ctrl.local>ctrl.mgmt')).toContainText('Runs on');
+    await node(page, 'ctrl.mgmt').click();
+    await page.getByTestId('inspector').getByTestId('field-managementNodes').fill('5');
+    await expect(node(page, 'ctrl.mgmt')).toHaveAttribute('data-count', '5');
   });
 
   test('the design panel can be hidden and shown again, and the choice is remembered', async ({ page }) => {

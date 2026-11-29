@@ -18,7 +18,7 @@ const KIND_SCOPE: Record<string, FindingScope[]> = {
   'conn-region': ['connectivity'], 'conn-transport': ['connectivity'], 'conn-proxy': ['connectivity'], 'conn-firewall': ['connectivity'], 'conn-gateway': ['connectivity'], 'connectivity-layer': ['connectivity'],
   'compute-nodes': ['infrastructure', 'oem'], gpu: ['ai'], 'ai-model': ['ai'], 'ai-runtime': ['ai', 'services'], 'ai-stage': ['ai'], 'ai-group': ['ai'], 'ai-layer': ['ai'],
   'tenancy-stage': ['tenancy'], tenants: ['tenancy'], 'tenancy-layer': ['tenancy'], 'dr-nodes': ['dr'], 'dr-platform': ['dr'], 'dr-capacity': ['dr'], site: ['dr', 'sovereignty'],
-  'azure-service': ['services', 'security'], 'local-service': ['services', 'security'], 'control-plane': ['connectivity', 'sovereignty'], k8s: ['services'], vms: ['services'],
+  'azure-service': ['services', 'security'], 'local-service': ['services', 'security'], 'control-plane': ['connectivity', 'sovereignty'], 'local-control-plane': ['connectivity', 'sovereignty'], 'management-hosting': ['connectivity'], k8s: ['services'], vms: ['services'],
   'platform-instance': ['infrastructure'], 'mgmt-nodes': ['connectivity'], 'storage-pool': ['infrastructure'], san: ['infrastructure'], switch: ['infrastructure'], rack: ['infrastructure'], cluster: ['infrastructure'], physical: ['infrastructure', 'oem'],
 };
 
@@ -188,10 +188,12 @@ function NodeConfig({ node }: { node: ArchNode }) {
       );
     }
     case 'control-plane':
+    case 'local-control-plane':
+    case 'management-hosting':
     case 'mgmt-nodes':
       return (
         <Section title="Configuration" testid="insp-config">
-          <p className="note">{d.mode === 'Connected' ? 'Azure-hosted management plane.' : 'Local management plane with a separately modeled management cluster.'}</p>
+          <p className="note">{d.mode === 'Connected' ? 'Azure-hosted management plane.' : 'The local control plane runs on a dedicated management cluster inside the sovereign datacenter, separate from workload nodes.'}</p>
           {d.mode === 'Disconnected' && <NumField k="managementNodes" label="Management nodes" hint="0 = reference minimum (3)" />}
         </Section>
       );

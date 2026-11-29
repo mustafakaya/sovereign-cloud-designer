@@ -86,7 +86,10 @@ describe('graph generation is reactive to the design', () => {
     expect(disc.nodes.find((n) => n.id === 'ctrl.mgmt')?.count).toBeGreaterThanOrEqual(3);
     expect(edge(conn, 'g.connectivity', 'plat.instance')?.flow).toBe('management');
     expect(edge(conn, 'g.control', 'g.connectivity')?.flow).toBe('management');
-    expect(edge(disc, 'g.control', 'plat.instance')?.flow).toBe('management');
+    expect(disc.nodes.find((n) => n.id === 'g.control')?.parentId).toBe('site.primary');
+    expect(conn.nodes.find((n) => n.id === 'g.control')?.parentId).toBe('frame.root');
+    expect(edge(disc, 'ctrl.local', 'plat.instance')?.flow).toBe('management');
+    expect(edge(disc, 'ctrl.local', 'ctrl.mgmt')?.label).toBe('Runs on');
   });
 
   it('keeps Azure services out of the datacenter and GPU hardware inside physical infrastructure', () => {
@@ -241,6 +244,26 @@ describe('scenarios preserve architecture state', () => {
 });
 
 describe('layout', () => {
+  it('contains the disconnected management plane and its hosts in every scenario', () => {
+    const graph = g({ ...sampleDesign, mode: 'Disconnected', managementNodes: 5 });
+    expect(graph.nodes.find((n) => n.id === 'ctrl.mgmt')?.count).toBe(5);
+    for (const scenario of SCENARIOS) {
+      const { boxes } = layoutGraph(graph, computeView(graph, scenario.id, {}, null));
+      const site = boxes.get('site.primary')!;
+      for (const id of ['g.control', 'ctrl.dependencies', 'ctrl.hosting', 'ctrl.local', 'ctrl.mgmt']) {
+        const box = boxes.get(id)!;
+        expect(box.x, `${scenario.id}: ${id}`).toBeGreaterThan(site.x);
+        expect(box.y, `${scenario.id}: ${id}`).toBeGreaterThan(site.y);
+        expect(box.x + box.w, `${scenario.id}: ${id}`).toBeLessThan(site.x + site.w);
+        expect(box.y + box.h, `${scenario.id}: ${id}`).toBeLessThan(site.y + site.h);
+      }
+    }
+    const collapsed = computeView(graph, 'overview', { control: 'collapsed' }, null);
+    expect(collapsed.hidden.has('ctrl.local')).toBe(true);
+    expect(collapsed.hidden.has('ctrl.mgmt')).toBe(true);
+    expect(collapsed.edges.find((e) => e.edge.target === 'plat.instance')?.source).toBe('g.control');
+  });
+
   it('lays out groups containing their children without overlap between siblings', () => {
     const graph = g({ ...sampleDesign, ai: ['RAG', 'Agentic AI'] });
     const view = computeView(graph, 'overview', {}, null);

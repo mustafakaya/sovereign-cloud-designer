@@ -20,13 +20,15 @@ export function buildGraph(d: Design, c: Calc = calculate(d)): ArchGraph {
   const ctx: Ctx = { d, c, b, anchors };
 
   b.frame('frame.root', { kind: 'frame', layer: 'site', label: '',   layout: { dir: 'column', gap: 48, pad: 0 } });
-  controlPlane(ctx);
+  if (d.mode === 'Connected') controlPlane(ctx);
     connectivity(ctx);
   b.frame('frame.sites', { kind: 'frame', layer: 'site', parentId: 'frame.root', label: '', layout: { dir: 'row', gap: 72, pad: 0 } });
   b.group('site.primary', {
     kind: 'site', layer: 'site', parentId: 'frame.sites', label: d.dr ? 'Primary sovereign datacenter' : 'Sovereign datacenter',
-    sublabel: `${d.topology} · ${oemLabel(d)}`, layout: { dir: 'column', gap: 10, pad: 12 }, badges: ['Sovereign boundary'], focusIn: ['security'], grow: 1,
+    sublabel: `${d.topology} · ${oemLabel(d)}`, layout: { dir: 'column', gap: 10, pad: d.mode === 'Disconnected' ? 24 : 12 }, badges: ['Sovereign boundary'], focusIn: ['security'], grow: 1,
   });
+
+  if (d.mode === 'Disconnected') controlPlane(ctx);
 
   const aiCore = hasInferenceCore(d.ai) && d.ai.length > 0;
   sovereignAi(ctx);

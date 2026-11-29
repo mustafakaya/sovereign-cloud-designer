@@ -35,6 +35,7 @@ export function routeEdges(graph: ArchGraph, views: EdgeView[], boxes: Map<strin
   const layerOf = new Map(graph.nodes.map((n) => [n.id, n.layer]));
   const routes = new Map<string, Route>();
   const site = boxes.get('site.primary');
+  const localControl = graph.nodes.find((n) => n.id === 'g.control')?.parentId === 'site.primary';
   let ctrlLane = 0;
   const upper = (layer: string | undefined) => (layer === 'connectivity' ? boxes.get('g.connectivity') : layer === 'control' ? boxes.get('g.control') : undefined);
   // Management takes the lane closest to the datacenter.
@@ -54,8 +55,9 @@ export function routeEdges(graph: ArchGraph, views: EdgeView[], boxes: Map<strin
       route = { sourceHandle: 'r', targetHandle: 'l', points: [a, { x: b.x, y: a.y }].concat(b.y === a.y ? [] : [b]), length: Math.abs(b.x - a.x) };
     } else if (site && upper(sl) && tl === 'platform') {
       const ref = upper(sl)!;
-      const gx = site.x - GUTTER - ctrlLane * LANE;
-      const y1 = ref.y + ref.h + 14 + ctrlLane * 5;
+      const internal = localControl && sl === 'control';
+      const gx = internal ? site.x + 4 + ctrlLane * 3 : site.x - GUTTER - ctrlLane * LANE;
+      const y1 = ref.y + ref.h + (internal ? 5 : 14 + ctrlLane * 5);
       ctrlLane++;
       const a = mid(s, 'b');
       const b = mid(t, 'l');
@@ -63,8 +65,9 @@ export function routeEdges(graph: ArchGraph, views: EdgeView[], boxes: Map<strin
       route = { sourceHandle: 'b', targetHandle: 'l', points: pts, length: polyLength(pts), labelAt: ev.edge.flow === 'management' ? { x: gx + 120, y: y1 } : undefined };
     } else if (site && sl === 'platform' && upper(tl)) {
       const ref = upper(tl)!;
-      const gx = site.x - GUTTER - ctrlLane * LANE;
-      const y1 = ref.y + ref.h + 14 + ctrlLane * 5;
+      const internal = localControl && tl === 'control';
+      const gx = internal ? site.x + 4 + ctrlLane * 3 : site.x - GUTTER - ctrlLane * LANE;
+      const y1 = ref.y + ref.h + (internal ? 5 : 14 + ctrlLane * 5);
       ctrlLane++;
       const a = mid(s, 'l');
       const b = mid(t, 'b');
