@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { Switch } from '@fluentui/react-components';
 import { RANGES, type Design, type NumericKey } from '../../domain/design';
 import { useDesign } from '../../state/designStore';
+import { FieldHelp, FieldLabel } from './FieldHelp';
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 
@@ -17,7 +18,7 @@ export function NumField({ k, label, unit, hint }: { k: NumericKey; label: strin
   }, [value]);
   return (
     <div className="field">
-      <label htmlFor={id}>{label}{unit && <span className="unit"> ({unit})</span>}</label>
+      <FieldLabel k={k} label={label} unit={unit} htmlFor={id} />
       <input
         id={id}
         type="number"
@@ -45,7 +46,7 @@ export function TextField({ k, label, placeholder }: { k: 'project' | 'sku' | 'c
   const id = useId();
   return (
     <div className="field">
-      <label htmlFor={id}>{label}</label>
+      <FieldLabel k={k} label={label} htmlFor={id} />
       <input id={id} type="text" value={value} placeholder={placeholder} data-testid={`field-${k}`} onChange={(e) => set(k, e.target.value as Design[typeof k])} />
     </div>
   );
@@ -57,7 +58,7 @@ export function SelectField<K extends keyof Design>({ k, label, options, hint, o
   const id = useId();
   return (
     <div className="field">
-      <label htmlFor={id}>{label}</label>
+      <FieldLabel k={k} label={label} htmlFor={id} />
       <select id={id} value={value} data-testid={`field-${k}`} onChange={(e) => (onChange ? onChange(e.target.value) : set(k, e.target.value as Design[K]))}>
         {options.map((o) => <option key={o}>{o}</option>)}
       </select>
@@ -71,7 +72,10 @@ export function Toggle({ k, label, hint }: { k: 'k8s' | 'dr' | 'ahub' | 'dataRes
   const set = useDesign((s) => s.set);
   return (
     <div className="field toggle">
-      <Switch checked={checked} label={label} data-testid={`toggle-${k}`} onChange={(_, d) => set(k, d.checked as Design[typeof k])} />
+      <div className="field-label-row">
+        <Switch checked={checked} label={label} data-testid={`toggle-${k}`} onChange={(_, d) => set(k, d.checked as Design[typeof k])} />
+        <FieldHelp k={k} label={label} />
+      </div>
       {hint && <small className="hint">{hint}</small>}
     </div>
   );
@@ -82,7 +86,7 @@ export function Segmented<K extends keyof Design>({ k, label, options }: { k: K;
   const set = useDesign((s) => s.set);
   return (
     <div className="field">
-      <span className="label" id={`seg-${String(k)}`}>{label}</span>
+      <FieldLabel k={k} label={label} id={`seg-${String(k)}`} />
       <div className="segmented" role="radiogroup" aria-labelledby={`seg-${String(k)}`}>
         {options.map((o) => (
           <button key={o} type="button" role="radio" aria-checked={value === o} className={value === o ? 'on' : ''} data-testid={`seg-${String(k)}-${o}`} onClick={() => set(k, o as Design[K])}>{o}</button>

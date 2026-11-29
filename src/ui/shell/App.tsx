@@ -51,7 +51,7 @@ function Workspace() {
 
 export function App() {
   return (
-    <FluentProvider theme={theme} className="app-root">
+    <FluentProvider theme={theme} className="app-root" applyStylesToPortals={false}>
       <TopBar />
       <Workspace />
       <SummaryDialog />

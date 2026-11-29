@@ -11,6 +11,7 @@ import { useUi, type SectionId } from '../../state/uiStore';
 import { useArchitecture } from '../../state/useArchitecture';
 import { iconUrl } from '../icons';
 import { NumField, Segmented, SelectField, TextField, Toggle } from './fields';
+import { FieldHelp, FieldLabel } from './FieldHelp';
 import { SupportPill } from '../canvas/nodes';
 
 const dollars = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
@@ -90,7 +91,7 @@ function ConnectivitySection() {
       {mode === 'Connected' && (
         <>
           <div className="field">
-            <label htmlFor="region-select">Azure region</label>
+            <FieldLabel k="region" label="Azure region" htmlFor="region-select" />
             <select id="region-select" value={region} data-testid="field-region" onChange={(e) => set('region', e.target.value)}>
               <option value={NO_REGION}>{NO_REGION}</option>
               {(['Azure public', 'Azure Government'] as const).map((cloud) => (
@@ -211,7 +212,7 @@ function AiSection() {
   return (
     <>
       <fieldset className="checks">
-        <legend>Scenarios</legend>
+        <legend>Scenarios <FieldHelp k="ai" label="AI scenarios" /></legend>
         {AI_SCENARIOS.map((s) => (
           <label key={s}>
             <input type="checkbox" checked={d.ai.includes(s)} data-testid={`ai-${s}`} onChange={(e) => set('ai', e.target.checked ? [...d.ai, s] : d.ai.filter((x) => x !== s))} />
@@ -224,7 +225,7 @@ function AiSection() {
         <>
           <SelectField k="modelCategory" label="Inference model category" options={['SLM', 'LLM', 'Reasoning']} onChange={(v) => patch({ modelCategory: v as Design['modelCategory'], model: options(v as never)[0] })} />
           <div className="field">
-            <label htmlFor="model-select">Inference model</label>
+            <FieldLabel k="model" label="Inference model" htmlFor="model-select" />
             <select id="model-select" value={d.model} data-testid="field-model" onChange={(e) => set('model', e.target.value)}>
               {modelsIn(primary).map((m) => <option key={m.name} value={m.name}>{m.name}</option>)}
             </select>

@@ -10,6 +10,7 @@ import { useUi } from '../../state/uiStore';
 import { useArchitecture } from '../../state/useArchitecture';
 import { FLOW_META, type ArchEdge, type ArchNode } from '../../graph/types';
 import { NumField, SelectField, TextField, Toggle } from '../config/fields';
+import { FieldLabel } from '../config/FieldHelp';
 import { SupportPill } from '../canvas/nodes';
 import { GlyphIcon } from '../canvas/Glyph';
 import { iconUrl } from '../icons';
@@ -131,7 +132,7 @@ function NodeConfig({ node }: { node: ArchNode }) {
             <Section title="Model" testid="insp-config">
               <SelectField k="modelCategory" label="Category" options={['SLM', 'LLM', 'Reasoning']} onChange={(v) => useDesign.getState().patch({ modelCategory: v as never, model: modelsIn(v as never)[0].name })} />
               <div className="field">
-                <label htmlFor="insp-model">Model</label>
+                <FieldLabel k="model" label="Model" htmlFor="insp-model" />
                 <select id="insp-model" value={d.model} onChange={(e) => useDesign.getState().set('model', e.target.value)}>
                   {modelsIn(spec.category === 'LLM' || spec.category === 'Reasoning' ? spec.category : 'SLM').map((m) => <option key={m.name}>{m.name}</option>)}
                 </select>
@@ -207,7 +208,7 @@ function NodeConfig({ node }: { node: ArchNode }) {
       return (
         <Section title="Connectivity" testid="insp-config">
           <div className="field">
-            <label htmlFor="insp-region">Azure region</label>
+            <FieldLabel k="region" label="Azure region" htmlFor="insp-region" />
             <select id="insp-region" value={d.region} data-testid="field-region" onChange={(e) => useDesign.getState().set('region', e.target.value)}>
               <option value={NO_REGION}>{NO_REGION}</option>
               {regions.map((r) => <option key={r.name} value={r.name}>{r.name} · {r.cloud}{r.preview ? ' (preview)' : ''}</option>)}

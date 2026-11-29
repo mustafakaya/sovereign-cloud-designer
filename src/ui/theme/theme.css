@@ -90,6 +90,13 @@ ul.findings li.info { background: #eef5fc; border-color: #c9ddf0; }
 .field { display: grid; gap: 3px; }
 .field label, .field .label, fieldset legend { font-size: 12px; font-weight: 600; color: #34475a; }
 .field .unit { font-weight: 400; color: var(--muted); }
+.field-label-row { display: flex; align-items: center; gap: 4px; }
+.field-label-row > label, .field-label-row > .label { min-width: 0; }
+.field-help-trigger { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; padding: 0; border: 1px solid #b9cbdc; border-radius: 50%; background: #fff; color: var(--azure-dark); font-size: 12px; font-weight: 700; cursor: pointer; vertical-align: middle; }
+.field-help-trigger:hover { background: var(--azure-soft); }
+.field-help-surface { width: min(360px, calc(100vw - 32px)); max-height: min(440px, 70vh); overflow-y: auto; font-size: 13px; color: var(--ink); }
+.field-help-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--azure-dark); }
+.field-help-surface p { margin: 6px 0 0; line-height: 1.5; }
 .field input[type='number'], .field input[type='text'], .field select { width: 100%; border: 1px solid #bccbda; border-radius: 6px; padding: 6px 8px; background: #fbfdff; color: var(--ink); font-size: 13px; }
 .field input:focus, .field select:focus { border-color: var(--azure); outline: 2px solid rgba(15, 108, 189, 0.25); outline-offset: 0; }
 .hint { color: var(--muted); font-size: 11px; }

@@ -399,6 +399,60 @@ test.describe('engineering functionality is preserved', () => {
   });
 });
 
+test.describe('input explanations', () => {
+  test('storage efficiency help works in the inspector without changing its input', async ({ page }) => {
+    await open(page);
+    await node(page, 'phys.s2d').click();
+    const inspector = page.getByTestId('inspector');
+    const efficiency = inspector.getByRole('spinbutton', { name: 'Efficiency (%)', exact: true });
+    const help = inspector.getByRole('button', { name: 'Help for Efficiency', exact: true });
+    await expect(efficiency).toHaveValue('50');
+    await help.focus();
+    await help.press('Enter');
+    const bubble = page.getByRole('dialog', { name: 'Efficiency explanation', exact: true });
+    await expect(bubble).toContainText('after mirroring, parity or other protection overhead');
+    await expect(bubble).toContainText('26.7 TB raw');
+    await expect(bubble).toHaveCSS('opacity', '1');
+    const results = await new AxeBuilder({ page }).include('.field-help-surface').analyze();
+    expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([]);
+    await expect(efficiency).toHaveValue('50');
+    await bubble.getByRole('button', { name: 'Close explanation' }).click();
+    await expect(bubble).toHaveCount(0);
+    await help.click();
+    await page.keyboard.press('Escape');
+    await expect(bubble).toHaveCount(0);
+    await expect(help).toBeFocused();
+    await expect(inspector).toBeVisible();
+  });
+
+  test('GPU demand help explains selection and margins and leaves unsupported sizing unverified', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, { ...SAMPLE, gpu: 'NVIDIA B200' });
+    await section(page, 'AI & GPU');
+    const cases = [
+      ['GPU', 'exact OEM server'],
+      ['Peak concurrency', 'not total registered users'],
+      ['Output tokens', 'not necessarily a word'],
+      ['Target seconds', '200 tokens/s'],
+      ['GPU headroom', '80% of measured throughput'],
+      ['Spare replicas', 'One spare adds one GPU'],
+    ] as const;
+    for (const [label, explanation] of cases) {
+      await page.getByTestId('config-panel').getByRole('button', { name: `Help for ${label}`, exact: true }).click();
+      const bubble = page.getByRole('dialog', { name: `${label} explanation`, exact: true });
+      await expect(bubble).toContainText(explanation);
+      const box = (await bubble.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(1440);
+      await page.getByRole('heading', { name: 'Sovereign Private Cloud Designer', exact: true }).click();
+      await expect(bubble).toHaveCount(0);
+    }
+    await expect(page.getByTestId('field-gpu')).toHaveValue('NVIDIA B200');
+    await expect(page.getByTestId('gpu-plan')).toContainText('GPU quantity unverified');
+    await expect(node(page, 'phys.gpu')).toHaveAttribute('data-count', 'unknown');
+  });
+});
+
 test.describe('accessibility', () => {
   test('outline view exposes the same architecture to keyboard and screen readers', async ({ page }) => {
     await open(page, SAMPLE);

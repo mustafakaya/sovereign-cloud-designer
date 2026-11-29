@@ -55,6 +55,8 @@ The plan considered ELK.js. The architecture has a fixed vertical hierarchy, gen
 
 The design configuration starts with Sovereignty and Connectivity expanded; other sections start collapsed.
 
+Input labels have clickable `?` help buttons in both the design configuration and inspector. They explain the terms, how to choose values, calculation examples and modeling limits. Close a help bubble with its close button, Escape, or by clicking outside it.
+
 ### Source layout
 
 ```
