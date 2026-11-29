@@ -72,6 +72,7 @@ function NodeConfig({ node }: { node: ArchNode }) {
             <SelectField k="oem" label="OEM" options={OEMS} />
             <TextField k="sku" label="Server model / SKU" />
             <TextField k="catalogId" label="Catalog solution ID" />
+            {d.topology === 'Hyperconverged' && <Toggle k="externalStorage" label="External storage attached" />}
             <div className="grid2">
               <NumField k="cores" label="Physical cores" />
               <NumField k="nodeRam" label="Memory" unit="GB" />
@@ -225,12 +226,22 @@ function NodeConfig({ node }: { node: ArchNode }) {
     case 'platform-layer':
       return (
         <>
-          <Section title="Configuration" testid="insp-config"><SelectField k="topology" label="Topology" options={TOPOLOGIES} /></Section>
+          <Section title="Configuration" testid="insp-config">
+            <SelectField k="topology" label="Topology" options={TOPOLOGIES} />
+            {d.topology === 'Hyperconverged' && <Toggle k="externalStorage" label="External storage attached" />}
+          </Section>
           <Section title="Sizing" testid="insp-sizing"><Facts rows={[['Clusters', c.clusters], ['Nodes', c.nodes], ['Racks', c.racks]]} /></Section>
         </>
       );
     case 'storage-pool':
     case 'san':
+      if (node.kind === 'san' && d.topology === 'Hyperconverged' && d.externalStorage) {
+        return (
+          <Section title="External storage" testid="insp-sizing">
+            <p className="note">Supplemental SAN attachment. Array capacity, price and workload allocation must be sized separately. Workload node sizing still assumes local storage; this toggle does not move demand to the SAN.</p>
+          </Section>
+        );
+      }
       return (
         <Section title="Sizing" testid="insp-sizing">
           <div className="grid2"><NumField k="nodeRaw" label="Raw / node" unit="TB" /><NumField k="storageEfficiency" label="Efficiency" unit="%" /></div>

@@ -24,7 +24,7 @@ One design model drives everything. Nothing on the canvas is a hard-coded visual
 
 ```
 Design (Zod schema, persisted)
-   ├─ calculate()      sizing, GPU plan, commercial estimate      src/domain/sizing.ts
+   ├─ calculate()      sizing, GPU plan, tier-based host estimate src/domain/sizing.ts
    ├─ findings()       validation + availability matrix          src/domain/validation.ts
    ├─ recommend()      suggestions (never asserts support)       src/domain/recommendations.ts
    └─ buildGraph()     nodes + directed edges + flows            src/graph/build.ts
@@ -70,7 +70,24 @@ e2e/         Playwright acceptance tests
 
 ## Engineering behaviour that is preserved
 
-The sizing, GPU, DR and commercial formulas are ported from the previous engine and covered by a parity test that compares 130 designs against a copy of the old implementation (`tests/fixtures/legacy-engine.ts`). The service availability matrix, validation findings, OEM qualification, rack-aware rules (8 nodes, RTT ≤ 1 ms), multi-rack rules and benchmark-based GPU sizing are all still in place.
+The infrastructure, GPU and DR formulas are ported from the previous engine and covered by parity tests against the old implementation (`tests/fixtures/legacy-engine.ts`). Commercial formulas now use the tier-based pricing described below instead of the legacy flat-rate assumption. The service availability matrix, validation findings, OEM qualification, rack-aware rules (8 nodes, RTT ≤ 1 ms), multi-rack rules and benchmark-based GPU sizing are all still in place.
+
+## Commercial model
+
+Host rates are a USD snapshot of the [Azure Local pricing page](https://azure.microsoft.com/en-us/pricing/details/azure-local/), checked on 2026-11-29, not a live price feed or a quote. The tier updates automatically with operating mode, topology and the **External storage attached** Infrastructure toggle:
+
+- **L1:** connected hyperconverged without external storage, $10/physical core/month.
+- **L2:** connected multi-rack, disaggregated, or hyperconverged with external storage, $20.10/physical core/month.
+- **L3:** disconnected operations with a local control plane. Contact your account representative and enter the quoted USD/core/month rate.
+- Rack-aware pricing classification is not explicitly assigned by this model; confirm it with your representative and enter a quote.
+
+Eligible Azure Hybrid Benefit waives the L1 host fee only; it is not applied for L2 or L3. An OEM licence covers the L1 host fee, but the pricing page specifies a $10/core/month fee when external storage is attached to hyperconverged deployments. Prescriptive multi-rack/disaggregated OEM agreements require confirmation instead of assuming that exception applies. OEM purchase costs are separate.
+
+**Manual quote** can override connected rates. A blank quoted rate is unknown, not zero: monthly host cost, annual recurring cost and TCO remain `null` in exports and show **Quote required** in the UI. Known costs excluding the host fee are shown separately. Enter zero only for an explicit fee waiver. Old designs with the previous default $10 assumption migrate to automatic pricing; custom rates migrate to manual quotes.
+
+Estimates apply the rate and discount to modeled physical cores, including recovery and disconnected management nodes; confirm which cores your agreement bills. They are steady-state estimates and do not deduct the 60-day registration trial or external-storage trial. Hardware, guest OS licensing and networking charges must be budgeted separately. AKS is included for Azure Local 2402 and later; the optional Windows Server guest subscription is listed at $23.30/core/month but is not automatically included.
+
+The hyperconverged external-storage toggle adds a supplemental SAN and fabric to the diagram while retaining Storage Spaces Direct. It does not redistribute workload demand or size/cost the SAN; validate its capacity, bill of materials and eligibility separately.
 
 ## Accuracy and limitations
 
@@ -80,7 +97,7 @@ The sizing, GPU, DR and commercial formulas are ported from the previous engine 
 - OEM qualification is never inferred from user input; the local catalog of verified SKUs is intentionally empty.
 - Rack-aware, multi-rack and multi-tenancy rules are carried over from the previous version and are not re-verified against current product documentation.
 - Azure regions and outbound connectivity options come from Microsoft Learn ([system requirements](https://learn.microsoft.com/azure/azure-local/concepts/system-requirements-23h2#azure-requirements), [network considerations](https://learn.microsoft.com/azure/azure-local/plan/cloud-deployment-network-considerations), [multi-rack overview](https://learn.microsoft.com/azure/azure-local/multi-rack/multi-rack-overview)). The lists live in `src/domain/catalog/connectivity.ts`; re-check them against the documentation when releases change.
-- Pricing is assumption-based. It is not a quote.
+- Pricing uses published USD host tiers or a manual quote, with editable cost assumptions. It is not an agreement-specific price quote.
 
 ## Reference experience
 

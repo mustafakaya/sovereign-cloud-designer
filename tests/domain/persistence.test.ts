@@ -32,6 +32,17 @@ describe('design schema and persistence', () => {
     expect(loadDesign(store)?.vm).toBe(77);
   });
 
+  it('migrates old illustrative rates without turning them into disconnected quotes', () => {
+    const old = sanitizeDesign({ mode: 'Disconnected', licenseRate: 10 });
+    expect(old.licenseRate).toBeNull();
+    expect(old.pricingMode).toBe('Published rates');
+    expect(old.externalStorage).toBe(false);
+    expect(sanitizeDesign({ licenseRate: 9 })).toMatchObject({ licenseRate: 9, pricingMode: 'Manual quote' });
+    const store = memory();
+    saveDesign({ ...initial, externalStorage: true, pricingMode: 'Manual quote', licenseRate: 10 }, store);
+    expect(loadDesign(store)).toMatchObject({ externalStorage: true, pricingMode: 'Manual quote', licenseRate: 10 });
+  });
+
   it('migrates a v11 saved design to the current schema', () => {
     const v11 = {
       project: 'Legacy', topology: 'Multi-rack', mode: 'Disconnected', tenancy: 'Shared logical', tenants: 6, dr: true, vm: 80, raw: 24, eff: 40,

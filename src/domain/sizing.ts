@@ -1,5 +1,6 @@
 import type { Design } from './design';
 import { benchmarks } from './catalog/models';
+import { hostPricing, type HostPricing } from './pricing';
 
 export interface InfraSizing {
   cpu: number;
@@ -33,10 +34,13 @@ export interface GpuPlan {
 }
 
 export interface CostEstimate {
-  monthlyBase: number;
+  hostPricing: HostPricing;
+  monthlyBase: number | null;
   hardware: number;
-  annual: number;
-  tco: number;
+  annual: number | null;
+  tco: number | null;
+  knownAnnual: number;
+  knownTco: number;
 }
 
 export type Calc = InfraSizing & GpuPlan & CostEstimate & { gpuReplicas: number | null; gpuCount: number | null };
@@ -109,11 +113,13 @@ function estimateGpu(d: Design): GpuPlan {
 }
 
 export function estimateCost(d: Design, infra: InfraSizing, gpuCount: number | null): CostEstimate {
-  const ahubApplies = d.ahub && d.mode === 'Connected' && d.topology === 'Hyperconverged';
-  const monthlyBase = d.pricePath === 'OEM purchase' ? 0 : infra.totalCores * d.licenseRate * (1 - d.discount / 100) * (ahubApplies ? 0 : 1);
+  const pricing = hostPricing(d);
+  const monthlyBase = pricing.rate === null ? null : infra.totalCores * pricing.rate * (1 - d.discount / 100);
   const hardware = (infra.nodes + infra.drNodes + infra.mgmt) * d.hardwarePerNode + (gpuCount ?? 0) * d.gpuPerUnit;
-  const annual = monthlyBase * 12 + d.supportAnnual + d.serviceAnnual + d.energyAnnual;
-  return { monthlyBase, hardware, annual, tco: hardware + annual * d.term };
+  const knownAnnual = d.supportAnnual + d.serviceAnnual + d.energyAnnual;
+  const annual = monthlyBase === null ? null : monthlyBase * 12 + knownAnnual;
+  const knownTco = hardware + knownAnnual * d.term;
+  return { hostPricing: pricing, monthlyBase, hardware, annual, tco: annual === null ? null : hardware + annual * d.term, knownAnnual, knownTco };
 }
 
 export function calculate(d: Design): Calc {

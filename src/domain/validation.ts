@@ -31,8 +31,12 @@ export function findings(d: Design, c: Calc = calculate(d)): Finding[] {
   }
 
   if (d.pricePath === 'OEM purchase') {
-    add('Review', 'commercial', 'OEM purchase path requires negotiated OEM license price; Microsoft base-core meter is not automatically applied in this estimate.');
+    add('Review', 'commercial', 'OEM licence purchase costs require a negotiated quote and must be entered separately. External storage can add a monthly host service fee; confirm the applicable OEM agreement.');
   }
+  if (c.hostPricing.rate === null) add('Review', 'commercial', 'Host service fee is unquoted. Contact your account representative; annual cost and TCO remain undetermined until a quoted rate is entered.');
+  if (d.ahub && !c.hostPricing.ahbEligible) add('Review', 'commercial', 'Azure Hybrid Benefit is not applied: it is available only for eligible cloud-connected hyperconverged deployments without external storage (L1), not L2 or L3.');
+  if (c.hostPricing.source === 'Manual quote') add('Info', 'commercial', 'The host fee uses a manually entered rate. Confirm that the quote covers the selected operating mode, architecture and all modeled physical cores.');
+  if (d.topology === 'Hyperconverged' && d.externalStorage) add('Review', 'infrastructure', 'External SAN attachment requires hardware and release eligibility validation. SAN capacity, cost and workload allocation are not separately sized; local workload storage sizing is unchanged.');
 
   if (d.topology === 'Rack-aware cluster') {
     if (c.cpuNodes > 8 || c.storageNodes > 8 || c.memNodes > 8) {

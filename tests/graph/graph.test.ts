@@ -120,6 +120,16 @@ describe('topologies generate distinct layouts', () => {
     expect(ids(graph).has('phys.s2d')).toBe(true);
     expect(has(graph, 'phys.rackA')).toBe(false);
   });
+  it('adds a supplemental SAN attachment without changing local workload sizing', () => {
+    const graph = topo('Hyperconverged', { externalStorage: true });
+    expect(ids(graph).has('phys.s2d')).toBe(true);
+    expect(ids(graph).has('san.array')).toBe(true);
+    expect(edge(graph, 'phys.nodes', 'san.fabric')?.flow).toBe('storage');
+    expect(edge(graph, 'san.fabric', 'san.array')).toBeTruthy();
+    expect(graph.anchors.storage).toEqual(['phys.s2d', 'san.array']);
+    expect(graph.nodes.find((n) => n.id === 'san.array')?.sublabel).toContain('sized separately');
+    expect(graph.nodes.find((n) => n.id === 'phys.nodes')?.count).toBe(topo('Hyperconverged').nodes.find((n) => n.id === 'phys.nodes')?.count);
+  });
   it('rack-aware has exactly two racks with an inter-rack link', () => {
     const graph = topo('Rack-aware cluster');
     expect(ids(graph).has('phys.rackA')).toBe(true);

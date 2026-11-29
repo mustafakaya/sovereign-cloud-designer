@@ -4,6 +4,7 @@ import { CONNECTIVITY_IDS, CONNECTIVITY_SOURCE, NO_REGION, REGION_SOURCE, TRANSP
 import { catalog, statusIn, type Service } from '../../domain/catalog/services';
 import { MODEL_CATALOG_URL, MODEL_SOURCE, modelByName, modelsIn } from '../../domain/catalog/models';
 import { gpuOptions, gpuSupport } from '../../domain/catalog/gpus';
+import { PRICING_CHECKED, PRICING_MODES, PRICING_SOURCE } from '../../domain/pricing';
 import { OEM_CATALOG_URL, qualifyOEM } from '../../domain/catalog/oem';
 import type { FindingScope } from '../../domain/validation';
 import { useDesign } from '../../state/designStore';
@@ -14,7 +15,7 @@ import { NumField, Segmented, SelectField, TextField, Toggle } from './fields';
 import { FieldHelp, FieldLabel } from './FieldHelp';
 import { SupportPill } from '../canvas/nodes';
 
-const dollars = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
+const dollars = (n: number | null) => n === null ? 'Quote required' : '$' + Math.round(n).toLocaleString('en-US');
 
 function Recs({ scope }: { scope: FindingScope }) {
   const { recommendations } = useArchitecture();
@@ -168,6 +169,7 @@ function InfrastructureSection() {
   return (
     <>
       <SelectField k="topology" label="Topology" options={TOPOLOGIES} />
+      {topology === 'Hyperconverged' && <Toggle k="externalStorage" label="External storage attached" hint="Adds a separately sized SAN attachment to the diagram. Connected host pricing changes from L1 to L2; validate hardware eligibility." />}
       <div className="grid2">
         <NumField k="cores" label="Cores / node" />
         <NumField k="nodeRam" label="RAM / node" unit="GB" />
@@ -294,14 +296,28 @@ function BcdrSection() {
 }
 
 function CommercialSection() {
-  const path = useDesign((s) => s.design.pricePath);
+  const mode = useDesign((s) => s.design.pricingMode);
   const term = useDesign((s) => s.design.term);
   const { calc } = useArchitecture();
+  const pricing = calc.hostPricing;
   return (
     <>
+      <dl className="facts" data-testid="host-pricing">
+        <dt>Host tier</dt><dd>{pricing.tier ?? 'Confirm tier'}</dd>
+        <dt>Deployment</dt><dd>{pricing.description}</dd>
+        <dt>Host fee</dt><dd>{pricing.rate === null ? 'Quote required' : `$${pricing.rate.toFixed(2)} / physical core / month`}</dd>
+        <dt>Rate source</dt><dd>{pricing.source}</dd>
+      </dl>
       <SelectField k="pricePath" label="Purchase path" options={PRICE_PATHS} />
-      {path === 'Microsoft purchase' && <NumField k="licenseRate" label="USD / core / month" hint="Editable illustrative assumption; not approved pricing." />}
-      <Toggle k="ahub" label="Eligible Azure Hybrid Benefit (HCI)" />
+      {!pricing.manualRequired && <SelectField k="pricingMode" label="Host pricing basis" options={PRICING_MODES} />}
+      {(pricing.manualRequired || mode === 'Manual quote') && (
+        <NumField k="licenseRate" label="Quoted host fee" unit="USD / core / month" hint="Leave blank until quoted. Enter 0 only if your agreement explicitly waives this fee." />
+      )}
+      {pricing.manualRequired && <p className="note" data-testid="pricing-contact">Contact your account representative. Confirm the host tier, quoted rate and which physical cores are billed for this architecture.</p>}
+      <Toggle k="ahub" label="Apply Azure Hybrid Benefit (L1)" disabled={!pricing.ahbEligible} hint="Only eligible cloud-connected hyperconverged deployments with no external storage (L1). Not available for L2 or L3. Confirm Windows Server Datacenter with active Software Assurance and licensing terms." />
+      {pricing.source === 'OEM licence' && <p className="note">The OEM licence covers the L1 host fee; attaching external storage adds the published $10/core/month service fee. Negotiated OEM licence purchase costs must be entered separately in your cost assumptions.</p>}
+      <p className="note"><a href={PRICING_SOURCE} target="_blank" rel="noreferrer">Azure Local pricing ↗</a> · USD rates checked {PRICING_CHECKED}. Tier updates with operating mode, topology and external storage, not the outbound proxy/VPN choice. Published rates are estimates, not agreement-specific quotes.</p>
+      <p className="note">Steady-state host fees only: trial periods are not deducted. Hardware, network services and guest OS licensing are separate. AKS enabled by Azure Arc is included with Azure Local 2402 and later; the optional Windows Server guest subscription is listed at $23.30/core/month and is not included here.</p>
       <div className="grid2">
         <NumField k="discount" label="Discount" unit="%" />
         <NumField k="term" label="Term" unit="years" />
@@ -312,11 +328,12 @@ function CommercialSection() {
         <NumField k="energyAnnual" label="Facilities / year" unit="USD" />
       </div>
       <dl className="facts" data-testid="cost-facts">
-        <dt>Monthly licence</dt><dd>{dollars(calc.monthlyBase)}</dd>
+        <dt>Monthly host fee</dt><dd>{dollars(calc.monthlyBase)}</dd>
         <dt>Hardware</dt><dd>{dollars(calc.hardware)}</dd>
         <dt>Annual recurring</dt><dd>{dollars(calc.annual)}</dd>
         <dt>{term}-year TCO</dt><dd>{dollars(calc.tco)}</dd>
       </dl>
+      {calc.tco === null && <p className="note">Known {term}-year costs excluding the unquoted host fee: {dollars(calc.knownTco)}. This is not a complete TCO.</p>}
       <Recs scope="commercial" />
     </>
   );

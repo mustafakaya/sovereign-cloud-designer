@@ -2,8 +2,9 @@ import { Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, Dialog
 import { useArchitecture } from '../../state/useArchitecture';
 import { useUi } from '../../state/uiStore';
 import { exportDesign } from './TopBar';
+import { PRICING_SOURCE } from '../../domain/pricing';
 
-const dollars = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
+const dollars = (n: number | null) => n === null ? 'Quote required' : '$' + Math.round(n).toLocaleString('en-US');
 
 export function SummaryDialog() {
   const open = useUi((s) => s.summaryOpen);
@@ -18,7 +19,7 @@ export function SummaryDialog() {
             <div className="summary" data-testid="summary">
               <section>
                 <h4>Architecture</h4>
-                <p>{d.mode} operations{d.mode === 'Connected' ? ` · ${d.region === 'Not selected' ? 'Azure region not selected' : d.region} · ${d.connectivity}${d.connectivity === 'Private path' ? ` over ${d.privateTransport}` : ''}` : ''} · {d.topology} · {d.tenancy}{d.dr ? ` · DR (${d.drStrategy}, ${d.replication})` : ''}{d.ai.length ? ` · AI: ${d.ai.join(', ')}` : ''}</p>
+                <p>{d.mode} operations{d.mode === 'Connected' ? ` · ${d.region === 'Not selected' ? 'Azure region not selected' : d.region} · ${d.connectivity}${d.connectivity === 'Private path' ? ` over ${d.privateTransport}` : ''}` : ''} · {d.topology}{d.topology === 'Hyperconverged' && d.externalStorage ? ' with external storage' : ''} · {d.tenancy}{d.dr ? ` · DR (${d.drStrategy}, ${d.replication})` : ''}{d.ai.length ? ` · AI: ${d.ai.join(', ')}` : ''}</p>
               </section>
               <section>
                 <h4>Infrastructure sizing</h4>
@@ -34,10 +35,13 @@ export function SummaryDialog() {
               </section>
               <section>
                 <h4>Commercial estimate</h4>
+                <p>Host tier: {c.hostPricing.tier ?? 'Requires confirmation'} · {c.hostPricing.description}. {c.hostPricing.source}{c.hostPricing.rate === null ? '. Contact your account representative.' : `: $${c.hostPricing.rate.toFixed(2)}/physical core/month.`}</p>
                 <ul>
-                  <li>Monthly licence: {dollars(c.monthlyBase)} · Hardware: {dollars(c.hardware)} · Annual recurring: {dollars(c.annual)}</li>
+                  <li>Monthly host fee: {dollars(c.monthlyBase)} · Hardware: {dollars(c.hardware)} · Annual recurring: {dollars(c.annual)}</li>
                   <li>{d.term}-year TCO: <strong>{dollars(c.tco)}</strong> (assumption-based; not a quote)</li>
                 </ul>
+                {c.tco === null && <p>Known costs excluding the unquoted host fee: {dollars(c.knownTco)}. This is not a complete TCO.</p>}
+                <p><a href={PRICING_SOURCE} target="_blank" rel="noreferrer">Azure Local pricing</a>. Steady-state estimate; trials, guest OS subscriptions and network service charges are not automatically included.</p>
               </section>
               <section>
                 <h4>Findings</h4>

@@ -23,11 +23,25 @@ export function physical(ctx: Ctx) {
   const tor = (id: string, parentId: string, label = 'Top-of-rack switches') =>
     b.chip(id, { ...base, kind: 'switch', parentId, label, sublabel: `${d.rackNic} Gbps storage NIC (planning)`, glyph: 'switch' });
 
+  const addSan = (compute: string, supplemental = false) => {
+    b.group('phys.sanrack', { ...base, kind: 'cluster', parentId: 'g.physical', label: 'External storage', sublabel: 'Subject to support validation', layout: { dir: 'column', gap: 8, pad: 10 }, grow: 1 });
+    b.chip('san.fabric', { ...base, kind: 'switch', parentId: 'phys.sanrack', label: 'Storage fabric', sublabel: 'Block storage connectivity', glyph: 'switch', support: 'Requires validation' });
+    b.chip('san.array', {
+      ...base, kind: 'san', parentId: 'phys.sanrack', label: 'External SAN array',
+      sublabel: supplemental ? 'Supplemental attachment · sized separately' : `${c.rawNeeded.toFixed(1)} TB capacity requirement`,
+      icon: 'san-array.svg', support: 'Requires validation',
+      supportNote: 'Validate external storage eligibility, the exact array and storage fabric with engineering and the OEM.',
+    });
+    b.link(compute, 'san.fabric', 'storage', 'Block storage access', 'Nodes reach external storage through the storage fabric.');
+    b.link('san.fabric', 'san.array', 'storage', undefined, 'The storage fabric connects to the SAN array.');
+    anchors.storage.push('san.array');
+  };
+
   switch (d.topology) {
     case 'Hyperconverged': {
       b.group('phys.cluster', {
         ...base, kind: 'cluster', parentId: 'g.physical', label: `Hyperconverged cluster${c.clusters > 1 ? ` ×${c.clusters}` : ''}`,
-        sublabel: 'Integrated compute + storage', layout: { dir: 'row', gap: 10, pad: 10 },
+        sublabel: d.externalStorage ? 'Integrated compute + storage · external SAN attached' : 'Integrated compute + storage', layout: { dir: 'row', gap: 10, pad: 10 },
       });
       tile('phys.nodes', 'phys.cluster', 'Compute + storage nodes', `${d.cores} cores · ${d.nodeRam} GB · ${d.nodeRaw} TB raw`, c.nodes);
       b.chip('phys.s2d', {
@@ -39,6 +53,7 @@ export function physical(ctx: Ctx) {
       b.link('phys.nodes', 'phys.tor', 'storage', 'Network', 'Nodes connect to the top-of-rack switches for storage and management traffic.');
       anchors.compute.push('phys.nodes');
       anchors.storage.push('phys.s2d');
+      if (d.externalStorage) addSan('phys.nodes', true);
       break;
     }
     case 'Rack-aware cluster': {
@@ -63,14 +78,9 @@ export function physical(ctx: Ctx) {
       b.group('phys.compute', { ...base, kind: 'cluster', parentId: 'g.physical', label: 'Compute cluster', sublabel: 'Compute only', layout: { dir: 'column', gap: 8, pad: 10 }, grow: 1 });
       tile('cmp.nodes', 'phys.compute', 'Compute nodes', `${d.cores} cores · ${d.nodeRam} GB`, c.nodes);
       tor('cmp.tor', 'phys.compute');
-      b.group('phys.sanrack', { ...base, kind: 'cluster', parentId: 'g.physical', label: 'External storage', sublabel: 'Subject to support validation', layout: { dir: 'column', gap: 8, pad: 10 }, grow: 1 });
-      b.chip('san.fabric', { ...base, kind: 'switch', parentId: 'phys.sanrack', label: 'Storage fabric', sublabel: 'Block storage connectivity', glyph: 'switch', support: 'Requires validation' });
-      b.chip('san.array', { ...base, kind: 'san', parentId: 'phys.sanrack', label: 'External SAN array', sublabel: `${c.rawNeeded.toFixed(1)} TB capacity requirement`, icon: 'san-array.svg', support: 'Requires validation', supportNote: 'Only on eligible disaggregated architectures; validate with engineering and the OEM.' });
       b.link('cmp.nodes', 'cmp.tor', 'storage', 'Network', 'Compute nodes connect to the top-of-rack switches.');
-      b.link('cmp.nodes', 'san.fabric', 'storage', 'Block storage access', 'Compute nodes reach external storage through the storage fabric.');
-      b.link('san.fabric', 'san.array', 'storage', undefined, 'The storage fabric connects to the SAN array.');
+      addSan('cmp.nodes');
       anchors.compute.push('cmp.nodes');
-      anchors.storage.push('san.array');
       break;
     }
     case 'Multi-rack': {

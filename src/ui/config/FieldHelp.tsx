@@ -9,6 +9,7 @@ const explanations: Record<keyof Design, string> = {
   connectivity: 'Choose how your servers reach Azure management endpoints. A proxy centralizes outbound policy; Arc gateway reduces the firewall allow list. Private path uses a prescribed private connection architecture. Check the linked requirements before choosing.',
   privateTransport: 'The transport for a private path to Azure: ExpressRoute or site-to-site VPN. Choose based on your approved network architecture, bandwidth, availability and current Azure Local requirements.',
   topology: 'Choose the physical compute and storage arrangement: hyperconverged combines them, rack-aware spans two racks, disaggregated separates compute from storage, and multi-rack uses a prescriptive rack design. Choose from workload, resilience and scale requirements, then validate the exact supported OEM configuration.',
+  externalStorage: 'Attach a supplemental external SAN to a hyperconverged cluster. The diagram shows the storage fabric and array while keeping local storage. Connected host pricing becomes L2 and Azure Hybrid Benefit no longer applies. Validate eligibility; SAN capacity, cost and workload allocation are sized separately, and local workload sizing is unchanged.',
   dataResidency: 'Require customer data and operations to remain within an approved jurisdiction. This flag records a requirement; it does not prove compliance. In Connected mode, also assess management metadata sent to Azure.',
   operatorSovereignty: 'Require an approved sovereign or customer-controlled operator. Validate operational access, personnel, contracts and jurisdiction separately; selecting this does not certify sovereignty.',
   airGap: 'Require no dependency on public-cloud connectivity. Connected mode conflicts with this requirement. Validate how disconnected updates, identity and support will operate.',
@@ -58,8 +59,9 @@ const explanations: Record<keyof Design, string> = {
   oem: 'Server manufacturer. Choose an eligible configuration in the official Azure Local catalog. A manufacturer name alone does not verify the exact server or GPU bill of materials.',
   sku: 'Exact server model or stock-keeping unit. Match it to the OEM bill of materials and catalog entry, including CPU, storage, NICs and GPUs.',
   catalogId: 'The official Azure Local solution identifier for the exact hardware configuration. Entering an ID does not automatically verify it; check the linked catalog and OEM documentation.',
-  pricePath: 'Choose the assumed licensing purchase route. Microsoft purchase applies the editable per-core meter. OEM purchase sets that meter to zero here; obtain negotiated OEM licensing costs separately.',
-  licenseRate: 'Illustrative USD price per physical core per month, applied to modeled primary, recovery and management cores. Use a current approved quote; this is not official pricing.',
+  pricePath: 'Choose your licensing purchase route. Microsoft purchase uses published L1/L2 host rates unless overridden. An OEM licence covers the L1 host fee, but a hyperconverged external-storage attachment adds the published $10/core/month fee. Other OEM L2 agreements require a quote. OEM licence purchase costs are separate.',
+  pricingMode: 'Published rates automatically selects the USD host fee from operating mode, topology and external storage. Manual quote uses the rate you enter. Disconnected L3 and unconfirmed pricing cases always need a quote. This is not a live rate feed; check the linked pricing page and your agreement.',
+  licenseRate: 'Quoted USD host service fee per physical core per month, applied to modeled primary, recovery and management cores before discount. Leave blank when no quote is available; annual cost and TCO will stay undetermined. Enter zero only for an explicitly quoted fee waiver. Confirm which cores your agreement bills.',
   hardwarePerNode: 'One-time USD hardware cost per server, applied to primary, recovery and management nodes. Enter GPU card costs separately to avoid double counting.',
   gpuPerUnit: 'One-time USD cost per physical GPU, multiplied by the benchmark estimate or manual count. Unknown GPU quantities do not contribute a GPU hardware cost, so the estimate may be incomplete.',
   supportAnnual: 'Annual USD support cost for the whole design, not per node. Obtain it from vendor or support quotes.',
@@ -67,7 +69,7 @@ const explanations: Record<keyof Design, string> = {
   energyAnnual: 'Annual USD facilities cost for the whole design, such as electricity and cooling. Use measured power and local tariffs; the designer does not calculate power consumption.',
   term: 'Planning period in years. Total cost of ownership is one-time hardware cost plus annual recurring costs multiplied by this term. Financing, inflation and depreciation are not modeled.',
   managementNodes: 'Dedicated nodes for the disconnected local control plane, separate from workload nodes. Zero uses a reference minimum of three; values below three still model three. Verify current control-plane capacity and hardware requirements.',
-  ahub: 'Record eligibility for Azure Hybrid Benefit. This estimate suppresses the base-core meter only for Connected Hyperconverged designs. Confirm entitlement and actual licensing terms independently.',
+  ahub: 'Apply Azure Hybrid Benefit only for eligible cloud-connected hyperconverged deployments with no external storage (L1). It waives the host service fee; L2 and disconnected L3 are not eligible. Confirm Windows Server Datacenter with active Software Assurance through EA or CSP and the current licence-exchange terms.',
   discount: 'Percentage reduction applied to the illustrative monthly base-core licensing cost. It does not reduce hardware or other annual costs. Use approved commercial terms.',
 };
 

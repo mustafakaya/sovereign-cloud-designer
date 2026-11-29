@@ -344,6 +344,61 @@ test.describe('inspector and relationships', () => {
 });
 
 test.describe('engineering functionality is preserved', () => {
+  test('commercial host pricing follows topology and the external-storage attachment', async ({ page }) => {
+    await open(page);
+    await section(page, 'Commercial model');
+    const pricing = page.getByTestId('host-pricing');
+    await expect(pricing).toContainText('L1');
+    await expect(pricing).toContainText('$10.00');
+    await page.getByTestId('toggle-ahub').check();
+    await expect(page.getByTestId('kpi-tco')).toContainText('$0');
+    await section(page, 'Infrastructure');
+    await page.getByTestId('toggle-externalStorage').check();
+    await expect(node(page, 'san.array')).toBeVisible();
+    await expect(node(page, 'phys.s2d')).toBeVisible();
+    await expect(pricing).toContainText('L2');
+    await expect(pricing).toContainText('$20.10');
+    await expect(page.getByTestId('toggle-ahub')).toBeDisabled();
+    await expect(page.getByTestId('kpi-tco')).toContainText('$46,310');
+    await page.getByTestId('field-pricePath').selectOption('OEM purchase');
+    await expect(pricing).toContainText('$10.00');
+    await page.getByTestId('field-pricePath').selectOption('Microsoft purchase');
+    await page.getByTestId('field-topology').selectOption('Disaggregated');
+    await expect(node(page, 'phys.s2d')).toHaveCount(0);
+    await expect(pricing).toContainText('$20.10');
+    await page.getByTestId('field-topology').selectOption('Multi-rack');
+    await expect(pricing).toContainText('$20.10');
+    await page.getByTestId('field-topology').selectOption('Hyperconverged');
+    await page.getByTestId('toggle-externalStorage').uncheck();
+    await expect(node(page, 'san.array')).toHaveCount(0);
+    await expect(pricing).toContainText('L1');
+    await expect(pricing).toContainText('Azure Hybrid Benefit');
+  });
+
+  test('disconnected pricing stays unquoted until a manual host rate is entered', async ({ page }) => {
+    await open(page, { mode: 'Disconnected' });
+    await section(page, 'Commercial model');
+    await expect(page.getByTestId('host-pricing')).toContainText('L3');
+    await expect(page.getByTestId('pricing-contact')).toContainText('Contact your account representative');
+    await expect(page.getByTestId('kpi-tco')).toContainText('Quote required');
+    const rate = page.getByTestId('field-licenseRate');
+    await expect(rate).toHaveValue('');
+    await rate.fill('12.5');
+    await expect(page.getByTestId('host-pricing')).toContainText('$12.50');
+    await expect(page.getByTestId('kpi-tco')).toContainText('$115,200');
+    await page.getByTestId('open-summary').click();
+    await expect(page.getByTestId('summary')).toContainText('Host tier: L3');
+    await expect(page.getByTestId('summary')).toContainText('$12.50/physical core/month');
+    await page.getByTestId('summary-close').click();
+    await rate.fill('');
+    await rate.blur();
+    await expect(page.getByTestId('kpi-tco')).toContainText('Quote required');
+    await page.reload();
+    await section(page, 'Commercial model');
+    await expect(page.getByTestId('field-licenseRate')).toHaveValue('');
+    await expect(page.getByTestId('kpi-tco')).toContainText('Quote required');
+  });
+
   test('validation findings flag unavailable services and Azure Monitor in disconnected mode', async ({ page }) => {
     await open(page, { ...SAMPLE, mode: 'Disconnected', services: ['Azure Monitor', 'Defender for Cloud'] });
     await page.getByTestId('findings-button').click();

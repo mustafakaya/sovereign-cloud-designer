@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CONNECTIVITY_IDS, REGION_NAMES, TRANSPORTS } from './catalog/connectivity';
+import { PRICING_MODES } from './pricing';
 
 export const MODES = ['Connected', 'Disconnected'] as const;
 export const TOPOLOGIES = ['Hyperconverged', 'Rack-aware cluster', 'Disaggregated', 'Multi-rack'] as const;
@@ -78,6 +79,7 @@ export const designSchema = z.object({
   connectivity: z.enum(CONNECTIVITY_IDS),
   privateTransport: z.enum(TRANSPORTS),
   topology: z.enum(TOPOLOGIES),
+  externalStorage: z.boolean(),
   // sovereignty requirements
   dataResidency: z.boolean(),
   operatorSovereignty: z.boolean(),
@@ -136,7 +138,8 @@ export const designSchema = z.object({
   catalogId: z.string(),
   // commercial
   pricePath: z.enum(PRICE_PATHS),
-  licenseRate: n('licenseRate'),
+  pricingMode: z.enum(PRICING_MODES),
+  licenseRate: n('licenseRate').nullable(),
   hardwarePerNode: n('hardwarePerNode'),
   gpuPerUnit: n('gpuPerUnit'),
   supportAnnual: n('supportAnnual'),
@@ -157,6 +160,7 @@ export const initial: Design = {
   connectivity: 'Enterprise proxy + Arc gateway',
   privateTransport: 'ExpressRoute',
   topology: 'Hyperconverged',
+  externalStorage: false,
   dataResidency: false,
   operatorSovereignty: false,
   airGap: false,
@@ -207,7 +211,8 @@ export const initial: Design = {
   sku: '',
   catalogId: '',
   pricePath: 'Microsoft purchase',
-  licenseRate: 10,
+  pricingMode: 'Published rates',
+  licenseRate: null,
   hardwarePerNode: 0,
   gpuPerUnit: 0,
   supportAnnual: 0,
@@ -258,6 +263,10 @@ export function sanitizeDesign(raw: unknown): Design {
       if (!(key in src)) continue;
       const parsed = designSchema.shape[key].safeParse(src[key]);
       if (parsed.success) out[key] = parsed.data;
+    }
+    if (!('pricingMode' in src) && typeof src.licenseRate === 'number' && designSchema.shape.licenseRate.safeParse(src.licenseRate).success) {
+      if (src.licenseRate === 10) out.licenseRate = null;
+      else out.pricingMode = 'Manual quote';
     }
   }
   return out as Design;

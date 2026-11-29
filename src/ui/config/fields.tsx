@@ -7,13 +7,14 @@ import { FieldHelp, FieldLabel } from './FieldHelp';
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 
 export function NumField({ k, label, unit, hint }: { k: NumericKey; label: string; unit?: string; hint?: string }) {
-  const value = useDesign((s) => s.design[k]) as number;
+  const value = useDesign((s) => s.design[k]);
   const set = useDesign((s) => s.set);
   const [min, max, step] = RANGES[k];
-  const [text, setText] = useState(String(value));
+  const display = value === null ? '' : String(value);
+  const [text, setText] = useState(display);
   const id = useId();
   useEffect(() => {
-    if (Number(text) !== value) setText(String(value));
+    if (value === null ? text !== '' : Number(text) !== value) setText(display);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
   return (
@@ -30,10 +31,14 @@ export function NumField({ k, label, unit, hint }: { k: NumericKey; label: strin
         data-testid={`field-${k}`}
         onChange={(e) => {
           setText(e.target.value);
+          if (k === 'licenseRate' && e.target.value === '') {
+            set('licenseRate', null);
+            return;
+          }
           const n = parseFloat(e.target.value);
           if (Number.isFinite(n)) set(k, clamp(n, min, max) as Design[NumericKey]);
         }}
-        onBlur={() => setText(String(value))}
+        onBlur={() => setText(display)}
       />
       {hint && <small className="hint">{hint}</small>}
     </div>
@@ -67,13 +72,13 @@ export function SelectField<K extends keyof Design>({ k, label, options, hint, o
   );
 }
 
-export function Toggle({ k, label, hint }: { k: 'k8s' | 'dr' | 'ahub' | 'dataResidency' | 'operatorSovereignty' | 'airGap' | 'keyControl'; label: string; hint?: string }) {
+export function Toggle({ k, label, hint, disabled = false }: { k: 'k8s' | 'dr' | 'ahub' | 'externalStorage' | 'dataResidency' | 'operatorSovereignty' | 'airGap' | 'keyControl'; label: string; hint?: string; disabled?: boolean }) {
   const checked = useDesign((s) => s.design[k]);
   const set = useDesign((s) => s.set);
   return (
     <div className="field toggle">
       <div className="field-label-row">
-        <Switch checked={checked} label={label} data-testid={`toggle-${k}`} onChange={(_, d) => set(k, d.checked as Design[typeof k])} />
+        <Switch checked={checked} disabled={disabled} label={label} data-testid={`toggle-${k}`} onChange={(_, d) => set(k, d.checked as Design[typeof k])} />
         <FieldHelp k={k} label={label} />
       </div>
       {hint && <small className="hint">{hint}</small>}

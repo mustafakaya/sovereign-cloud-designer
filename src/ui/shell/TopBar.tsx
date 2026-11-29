@@ -8,7 +8,7 @@ import { sampleDesign, sanitizeDesign } from '../../domain/design';
 import { iconUrl } from '../icons';
 
 const SHORT: Record<string, string> = { overview: 'Overview', ai: 'AI', tenancy: 'Tenancy', infrastructure: 'Infra', security: 'Security', dr: 'DR' };
-const dollars = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
+const dollars = (n: number | null) => n === null ? 'Quote required' : '$' + Math.round(n).toLocaleString('en-US');
 
 export function exportDesign(payload: unknown) {
   const a = document.createElement('a');
