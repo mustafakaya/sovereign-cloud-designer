@@ -137,6 +137,7 @@ dl.facts .fact { display: contents; }
 .canvas-wrap { position: absolute; inset: 0; }
 .react-flow { background: #f7fafd; }
 .react-flow__node { transition: transform 0.35s ease, width 0.35s ease, height 0.35s ease; }
+.react-flow__node-group { padding: 0; border: 0; background: transparent; }
 .react-flow__node:focus-visible { outline: 2px solid var(--azure); outline-offset: 2px; border-radius: 10px; }
 .react-flow__handle.hnd { opacity: 0; pointer-events: none; min-width: 1px; min-height: 1px; width: 1px; height: 1px; }
 .react-flow__edge { cursor: pointer; }

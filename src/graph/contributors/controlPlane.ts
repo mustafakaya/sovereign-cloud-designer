@@ -1,4 +1,6 @@
 import { CONNECTED_BASELINE, serviceByLabel, statusIn } from '../../domain/catalog/services';
+import { regionByName } from '../../domain/catalog/connectivity';
+import type { Status } from '../../domain/catalog/services';
 import { slug, type Ctx } from '../builder';
 
 export const svcId = (label: string) => 'svc.' + slug(label);
@@ -7,20 +9,36 @@ export const svcId = (label: string) => 'svc.' + slug(label);
 export function controlPlane({ d, c, b }: Ctx) {
   const connected = d.mode === 'Connected';
   const mode = d.mode;
+  const region = connected ? regionByName(d.region) : undefined;
 
   b.group('g.control', {
     kind: 'control-plane',
     layer: 'control',
     parentId: connected ? 'frame.root' : 'site.primary',
     collapsible: true,
-    label: connected ? 'Azure region · management plane' : 'Local management plane · disconnected operations',
+    label: connected ? `Azure region · ${region?.name ?? 'Not selected'} · management plane` : 'Local management plane · disconnected operations',
     sublabel: connected ? 'Azure-hosted · outside the customer datacenter' : 'Inside the customer boundary · no Azure-hosted dependency',
     layout: connected ? { dir: 'grid', cols: 9, gap: 10, pad: 10 } : { dir: 'column', gap: 10, pad: 10 },
     focusIn: ['security'],
-    meta: { mode },
+    meta: connected ? { mode, region: d.region } : { mode },
   });
 
   if (connected) {
+    let regionSupport: Status = 'Unknown';
+    if (region) {
+      regionSupport = region.preview ? 'Preview / planned' : 'Available';
+      if (d.topology === 'Multi-rack' && !region.multiRack) regionSupport = 'Not available';
+      else if (d.topology === 'Disaggregated' && !region.disaggregated) regionSupport = 'Requires validation';
+    }
+    b.chip('conn.region', {
+      kind: 'conn-region', layer: 'control', parentId: 'g.control', glyph: 'cloud',
+      label: region ? region.name : 'Azure region not selected',
+      sublabel: region ? `${region.cloud} · control-plane resources` : 'Choose a supported region',
+      support: regionSupport,
+      supportNote: region ? 'Listed in the Azure Local system requirements; topology-specific availability is shown separately.' : 'No region selected, so regional support is unknown.',
+      focusIn: ['security'],
+      meta: { region: d.region },
+    });
     const labels = [...CONNECTED_BASELINE, ...d.services.filter((s) => serviceByLabel(s)?.placement === 'azure' && !CONNECTED_BASELINE.includes(s))];
     for (const label of labels) {
       const svc = serviceByLabel(label)!;

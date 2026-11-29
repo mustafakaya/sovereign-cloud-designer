@@ -1,15 +1,13 @@
-import { connectivityById, regionByName } from '../../domain/catalog/connectivity';
-import type { Status } from '../../domain/catalog/services';
+import { connectivityById } from '../../domain/catalog/connectivity';
 import type { Ctx } from '../builder';
 
 /**
- * How the datacenter reaches Azure in connected mode: region plus one of the five documented
+ * How the datacenter reaches Azure in connected mode through one of the five documented
  * outbound topologies. Chips are created Azure side first so the group reads Azure -> datacenter.
  */
 export function connectivity({ d, b }: Ctx) {
   if (d.mode !== 'Connected') return;
   const option = connectivityById(d.connectivity);
-  const region = regionByName(d.region);
 
   b.group('g.connectivity', {
     kind: 'connectivity-layer',
@@ -23,18 +21,6 @@ export function connectivity({ d, b }: Ctx) {
   });
   const base = { layer: 'connectivity' as const, parentId: 'g.connectivity', focusIn: ['security' as const] };
 
-  let regionSupport: Status = 'Unknown';
-  if (region) {
-    regionSupport = region.preview ? 'Preview / planned' : 'Available';
-    if (d.topology === 'Multi-rack' && !region.multiRack) regionSupport = 'Not available';
-    else if (d.topology === 'Disaggregated' && !region.disaggregated) regionSupport = 'Requires validation';
-  }
-  b.chip('conn.region', {
-    ...base, kind: 'conn-region', glyph: 'cloud', label: region ? region.name : 'Azure region not selected',
-    sublabel: region ? region.cloud : 'Choose a supported region', support: regionSupport,
-    supportNote: region ? 'Listed in the Azure Local system requirements.' : 'No region selected, so regional support is unknown.',
-    meta: { region: d.region },
-  });
   b.chip('conn.transport', {
     ...base, kind: 'conn-transport', glyph: option.privatePath ? 'switch' : 'cloud',
     label: option.privatePath ? d.privateTransport : 'Public internet',

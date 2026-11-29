@@ -43,6 +43,19 @@ describe('Azure regions (System requirements for Azure Local)', () => {
   it('does not apply regions in disconnected mode', () => {
     expect(texts({ mode: 'Disconnected' }).join(' ')).not.toContain('Azure region');
     expect(ids({ mode: 'Disconnected' }).has('g.connectivity')).toBe(false);
+    expect(ids({ mode: 'Disconnected' }).has('conn.region')).toBe(false);
+  });
+
+  it('places a single inspectable region inside the management plane and updates its header', () => {
+    for (const region of ['West Europe', 'US Gov Virginia', 'Not selected'] as const) {
+      const g = graph({ region });
+      const card = g.nodes.find((n) => n.id === 'conn.region')!;
+      expect(card.parentId).toBe('g.control');
+      expect(card.layer).toBe('control');
+      expect(g.nodes.filter((n) => n.kind === 'conn-region')).toHaveLength(1);
+      expect(g.nodes.find((n) => n.id === 'g.control')?.label).toContain(region);
+      expect(g.edges.some((e) => e.source === 'conn.transport' && e.target === card.id)).toBe(true);
+    }
   });
 });
 

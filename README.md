@@ -42,6 +42,7 @@ Every step is pure and synchronous, so a change in the left panel, the inspector
 - Node ids are stable (for example `rag.embed`, `phys.nodes`), edges are real directed relationships with a flow, label and explanation.
 - Scenarios (`Overview`, `Sovereign AI`, `Multi-tenancy`, `Infrastructure`, `Security`, `Disaster Recovery`) never change the node set. They change emphasis (focus / dim), level of detail (summary / expanded), which flows are active (animated, labelled) and where the viewport is fitted.
 - Layers can be collapsed from their header; their relationships are re-routed to the layer header.
+- Component inspectors include a short About section explaining what the component is and its role, separately from supportability. The selected Azure region appears in the management-plane header and as an inspectable region card inside that layer; the connectivity layer only shows the outbound path.
 - In disconnected mode, the local management plane sits inside the sovereign datacenter. A hosting relationship shows the local control plane running on dedicated management nodes, sized separately from workload nodes; the three-node minimum remains a reference assumption requiring validation.
 
 ### Why a deterministic layout instead of ELK

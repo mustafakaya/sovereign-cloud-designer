@@ -14,6 +14,7 @@ import { FieldLabel } from '../config/FieldHelp';
 import { SupportPill } from '../canvas/nodes';
 import { GlyphIcon } from '../canvas/Glyph';
 import { iconUrl } from '../icons';
+import { componentAbout } from './componentAbout';
 
 const KIND_SCOPE: Record<string, FindingScope[]> = {
   'conn-region': ['connectivity'], 'conn-transport': ['connectivity'], 'conn-proxy': ['connectivity'], 'conn-firewall': ['connectivity'], 'conn-gateway': ['connectivity'], 'connectivity-layer': ['connectivity'],
@@ -151,7 +152,6 @@ function NodeConfig({ node }: { node: ArchNode }) {
               ]} />
             </Section>
           )}
-          {!isModel && node.kind === 'ai-stage' && <Section title="About" testid="insp-config"><p className="note">{node.sublabel ?? node.label}. Generated because the {String(node.meta?.scenario ?? 'AI')} scenario is selected.</p></Section>}
         </>
       );
     }
@@ -315,6 +315,7 @@ export function Inspector() {
   }
 
   const node = graph.nodes.find((n) => n.id === selection.id)!;
+  const about = componentAbout(node);
   const up = graph.edges.filter((e) => e.target === node.id);
   const down = graph.edges.filter((e) => e.source === node.id);
   const scopes = KIND_SCOPE[node.kind] ?? [];
@@ -337,6 +338,8 @@ export function Inspector() {
         {closeBtn}
       </header>
       {node.sublabel && <p className="note">{node.sublabel}</p>}
+
+      {about && <Section title="About" testid="insp-about"><p className="note">{about}</p></Section>}
 
       <NodeConfig node={node} />
 

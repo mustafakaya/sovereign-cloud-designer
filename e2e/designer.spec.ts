@@ -454,6 +454,52 @@ test.describe('engineering functionality is preserved', () => {
   });
 });
 
+test.describe('component explanations and Azure region placement', () => {
+  test('About explains component purpose separately from supportability', async ({ page }) => {
+    await open(page, SAMPLE);
+    for (const [id, text] of [
+      ['svc.azure-policy', 'Evaluates resources against organizational rules'],
+      ['phys.s2d', 'pools local disks'],
+      ['rag.retrieve', 'grounding context'],
+      ['phys.gpu', 'accelerate supported AI workloads'],
+    ]) {
+      await node(page, id).click();
+      await expect(page.getByTestId('insp-about')).toContainText(text);
+      await expect(page.getByTestId('insp-support')).toBeVisible();
+      await page.getByTestId('inspector-close').click();
+    }
+    await page.getByTestId('mode-Disconnected').click();
+    await node(page, 'ctrl.local').click();
+    await expect(page.getByTestId('insp-about')).toContainText('runs on dedicated management nodes');
+  });
+
+  test('the selected region fits inside the Azure management plane in overview and security', async ({ page }) => {
+    await open(page, SAMPLE);
+    await expect(node(page, 'g.control')).toContainText('West Europe');
+    await expect(node(page, 'conn.region')).toContainText('West Europe');
+    for (const scenario of ['overview', 'security']) {
+      await page.getByTestId(`scenario-${scenario}`).click();
+      await page.getByTestId('fit').click();
+      await expect.poll(async () => {
+        const control = (await node(page, 'g.control').boundingBox())!;
+        const region = (await node(page, 'conn.region').boundingBox())!;
+        return region.x >= control.x && region.y > control.y
+          && region.x + region.width <= control.x + control.width
+          && region.y + region.height <= control.y + control.height;
+      }).toBe(true);
+      const titleFits = await node(page, 'g.control').locator('.group-title').evaluate((el) => el.scrollWidth <= el.clientWidth);
+      expect(titleFits).toBe(true);
+    }
+    await section(page, 'Connectivity');
+    await page.getByTestId('field-region').selectOption('US Gov Virginia');
+    await expect(node(page, 'g.control')).toContainText('US Gov Virginia');
+    await expect(node(page, 'conn.region')).toContainText('US Gov Virginia');
+    await page.getByTestId('mode-Disconnected').click();
+    await expect(node(page, 'conn.region')).toHaveCount(0);
+    await expect(node(page, 'g.control')).not.toContainText('US Gov Virginia');
+  });
+});
+
 test.describe('input explanations', () => {
   test('storage efficiency help works in the inspector without changing its input', async ({ page }) => {
     await open(page);
