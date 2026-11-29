@@ -101,8 +101,8 @@ export function physical(ctx: Ctx) {
     const gpuKnown = c.gpuCount !== null;
     b.stack('phys.gpu', {
       ...base, kind: 'gpu', parentId: 'g.physical', label: `GPU hardware · ${d.gpu}`,
-      sublabel: gpuKnown ? `${c.gpuCount} GPU(s) · ${c.gpuNodes} GPU-equipped node(s)` : 'GPU quantity unverified',
-      count: c.gpuNodes, tile: 'gpu', focusIn: ['ai'],
+      sublabel: gpuKnown ? `GPU(s) · ${c.gpuNodes} GPU node(s) × ${d.gpuPerNode}${d.gpuManual > 0 ? ' · manual count' : ''}` : 'GPU quantity unverified',
+      count: c.gpuCount, tile: 'gpu', focusIn: ['ai'],
       support: gpuSupport.has(d.gpu) ? 'Requires validation' : 'Unknown',
       supportNote: gpuSupport.has(d.gpu)
         ? 'Listed in the published Azure Local GPU assignment table; confirm exact hardware and engineering support.'

@@ -251,6 +251,7 @@ function AiSection() {
             <NumField k="latency" label="Target seconds" />
             <NumField k="gpuHeadroom" label="GPU headroom" unit="%" />
             <NumField k="gpuReserve" label="Spare replicas" />
+            <NumField k="gpuManual" label="GPU count override" hint="0 = use the benchmark estimate" />
           </div>
           <p className="note" data-testid="gpu-plan"><strong>{calc.gpuCount === null ? 'GPU quantity unverified.' : `${calc.gpuCount} GPU(s) · ${calc.gpuNodes} GPU node(s).`}</strong> {calc.note}</p>
         </>

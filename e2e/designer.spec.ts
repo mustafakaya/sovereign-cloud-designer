@@ -345,10 +345,21 @@ test.describe('engineering functionality is preserved', () => {
     await expect(page.getByTestId('model-facts')).toContainText('Supportability');
   });
 
-  test('a GPU without a benchmark leaves the quantity unverified', async ({ page }) => {
-    await open(page, { ...SAMPLE, gpu: 'NVIDIA H100' });
+  test('a GPU without a benchmark leaves the quantity unverified until a manual count is entered', async ({ page }) => {
+    await open(page, { ...SAMPLE, gpu: 'NVIDIA B300', gpuPerNode: 4 });
     await expect(page.getByTestId('kpi-gpu')).toContainText('TBD');
-    await expect(node(page, 'phys.gpu')).toContainText('GPU');
+    await expect(node(page, 'phys.gpu')).toHaveAttribute('data-count', 'unknown');
+    await expect(node(page, 'phys.gpu').getByTestId('stack-count')).toHaveText('?');
+    await section(page, 'AI & GPU');
+    await page.getByTestId('field-gpuManual').fill('8');
+    await expect(page.getByTestId('kpi-gpu')).toContainText('8');
+    await expect(node(page, 'phys.gpu')).toHaveAttribute('data-count', '8');
+    await expect(page.getByTestId('gpu-plan')).toContainText('Manual count of 8');
+    await node(page, 'phys.gpu').click();
+    await page.getByTestId('inspector').getByTestId('field-gpuManual').fill('12');
+    await expect(page.getByTestId('kpi-gpu')).toContainText('12');
+    await page.getByTestId('findings-button').click();
+    await expect(page.getByTestId('findings-popover')).toContainText('manual entry without a published benchmark');
   });
 
   test('Microsoft architecture icons are used for Azure services', async ({ page }) => {

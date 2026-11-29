@@ -158,10 +158,10 @@ function NodeConfig({ node }: { node: ArchNode }) {
         <>
           <Section title="GPU configuration" testid="insp-config">
             <SelectField k="gpu" label="GPU" options={gpuOptions} />
-            <div className="grid2"><NumField k="gpuPerNode" label="GPUs / node" /><NumField k="gpuReserve" label="Spare replicas" /><NumField k="gpuHeadroom" label="Headroom" unit="%" /></div>
+            <div className="grid2"><NumField k="gpuPerNode" label="GPUs / node" /><NumField k="gpuReserve" label="Spare replicas" /><NumField k="gpuHeadroom" label="Headroom" unit="%" /><NumField k="gpuManual" label="GPU count override" hint="0 = use the benchmark estimate" /></div>
           </Section>
           <Section title="Sizing" testid="insp-sizing">
-            <Facts rows={[['GPU count', c.gpuCount ?? 'Unverified'], ['GPU-equipped nodes', c.gpuNodes], ['Status', c.status]]} />
+            <Facts rows={[['GPU count', c.gpuCount ?? 'Unverified'], ['Benchmark estimate', c.estimate ?? 'Unavailable'], ['GPU-equipped nodes', c.gpuNodes], ['Status', c.status]]} />
             <p className="note">{c.note}</p>
             <p className="note">{gpuSupport.has(d.gpu) ? 'Listed in the published Azure Local GPU assignment table; confirm exact hardware.' : 'Not in the published Azure Local GPU assignment table; support is unknown.'}</p>
           </Section>

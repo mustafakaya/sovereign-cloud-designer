@@ -24,9 +24,11 @@ export interface GpuPlan {
   requiredTps: number;
   benchmarkTps: number | null;
   replicas: number | null;
+  /** Benchmark-derived count; null when no published benchmark applies. */
+  estimate: number | null;
   count: number | null;
   gpuNodes: number;
-  status: 'Benchmarked reference' | 'No matching benchmark' | 'No AI selected';
+  status: 'Benchmarked reference' | 'No matching benchmark' | 'No AI selected' | 'Manual count';
   note: string;
 }
 
@@ -74,9 +76,16 @@ export function sizeInfra(d: Design): InfraSizing {
 }
 
 export function planGpu(d: Design): GpuPlan {
+  const plan = estimateGpu(d);
+  if (!d.ai.length || d.gpuManual <= 0) return plan;
+  const note = `Manual count of ${d.gpuManual} GPU(s) entered by the user${plan.count === null ? '; no published benchmark backs it' : `; the benchmark-based estimate is ${plan.count}`}. Validate against a measured load test and hardware support.`;
+  return { ...plan, count: d.gpuManual, gpuNodes: Math.ceil(d.gpuManual / Math.max(1, d.gpuPerNode)), status: 'Manual count', note };
+}
+
+function estimateGpu(d: Design): GpuPlan {
   const requiredTps = (d.concurrent * d.outputTokens) / Math.max(1, d.latency);
   if (!d.ai.length) {
-    return { requiredTps, benchmarkTps: null, replicas: null, count: 0, gpuNodes: 0, status: 'No AI selected', note: 'No AI scenarios selected.' };
+    return { requiredTps, benchmarkTps: null, replicas: null, estimate: null, count: 0, gpuNodes: 0, status: 'No AI selected', note: 'No AI scenarios selected.' };
   }
   const bench = benchmarks[d.model];
   const matching = d.gpu === 'NVIDIA A10' && !!bench && d.concurrent <= 8;
@@ -84,15 +93,15 @@ export function planGpu(d: Design): GpuPlan {
     const note =
       d.concurrent > 8 && d.gpu === 'NVIDIA A10' && bench
         ? 'Peak concurrency exceeds the 8-request benchmark range. Performance sizing requires a measured load test.'
-        : 'No exact model/GPU benchmark is loaded. No GPU quantity is asserted.';
-    return { requiredTps, benchmarkTps: null, replicas: null, count: null, gpuNodes: 0, status: 'No matching benchmark', note };
+        : 'No exact model/GPU benchmark is loaded. No GPU quantity is asserted. Enter a GPU count manually if you have one.';
+    return { requiredTps, benchmarkTps: null, replicas: null, estimate: null, count: null, gpuNodes: 0, status: 'No matching benchmark', note };
   }
   const bracket = ([1, 2, 4, 8] as const).find((x) => x >= d.concurrent) ?? 8;
   const benchmarkTps = bench.throughput[bracket];
   const replicas = Math.max(1, Math.ceil(requiredTps / (benchmarkTps * (1 - Math.min(0.9, d.gpuHeadroom / 100)))));
   const count = replicas + d.gpuReserve;
   return {
-    requiredTps, benchmarkTps, replicas, count,
+    requiredTps, benchmarkTps, replicas, estimate: count, count,
     gpuNodes: Math.ceil(count / Math.max(1, d.gpuPerNode)),
     status: 'Benchmarked reference',
     note: `Published A10 / ${d.model} benchmark at ${bracket} concurrent requests. Replicas assume independent single-GPU serving; validate load distribution, input mix and latency.`,

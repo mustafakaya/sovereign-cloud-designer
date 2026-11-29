@@ -59,6 +59,8 @@ export function findings(d: Design, c: Calc = calculate(d)): Finding[] {
     }
     if (c.gpuCount === null) {
       add('Review', 'ai', 'No exact published model/GPU benchmark is loaded; GPU count is undetermined.');
+    } else if (d.gpuManual > 0) {
+      add('Review', 'ai', `GPU count of ${d.gpuManual} is a manual entry${c.estimate === null ? ' without a published benchmark' : ` (benchmark estimate: ${c.estimate})`}; validate it with a load test.`);
     } else {
       add('Info', 'ai', 'GPU count is derived from a published A10 throughput benchmark with configurable headroom and spare replicas; it is not a hardware support approval.');
     }

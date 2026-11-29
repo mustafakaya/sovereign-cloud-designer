@@ -74,13 +74,14 @@ function ChipView({ data }: NodeProps<ArchRfNode>) {
 
 function StackView({ data }: NodeProps<ArchRfNode>) {
   const { node } = data;
+  const unknown = node.count === null || node.count === undefined;
   const count = node.count ?? 0;
   const tiles = Math.min(count, 12);
   return (
-    <div className={cls(data, `stack tile-${node.tile ?? 'workload'}`)} data-testid={`node-${node.id}`} data-count={count} data-kind={node.kind} data-emphasis={data.emphasis}>
+    <div className={cls(data, `stack tile-${node.tile ?? 'workload'}`)} data-testid={`node-${node.id}`} data-count={unknown ? 'unknown' : count} data-kind={node.kind} data-emphasis={data.emphasis}>
       <Handles />
       <div className="stack-head">
-        <span className="stack-count" data-testid="stack-count">{count}</span>
+        <span className="stack-count" data-testid="stack-count">{unknown ? '?' : count}</span>
         <div className="chip-text">
           <div className="chip-label" title={node.label}>{node.label}</div>
           {data.expanded && node.sublabel && <div className="chip-sub">{node.sublabel}</div>}
@@ -92,7 +93,8 @@ function StackView({ data }: NodeProps<ArchRfNode>) {
           <div className="tiles" aria-hidden="true">
             {Array.from({ length: tiles }, (_, i) => <span className="tile" key={i}>{i + 1}</span>)}
             {count > 12 && <span className="tile more">+{count - 12}</span>}
-            {count === 0 && <span className="tile empty">none sized</span>}
+            {count === 0 && !unknown && <span className="tile empty">none sized</span>}
+            {unknown && <span className="tile empty">unverified</span>}
           </div>
           {(node.support || node.badges?.length) && (
             <div className="chip-foot">

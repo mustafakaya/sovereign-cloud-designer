@@ -56,6 +56,7 @@ export const RANGES = {
   latency: [1, 100000, 1],
   gpuHeadroom: [0, 80, 1],
   gpuReserve: [0, 100, 1],
+  gpuManual: [0, 4096, 1],
   licenseRate: [0, 1000, 0.01],
   hardwarePerNode: [0, 10000000, 1],
   gpuPerUnit: [0, 1000000, 1],
@@ -128,6 +129,7 @@ export const designSchema = z.object({
   latency: n('latency'),
   gpuHeadroom: n('gpuHeadroom'),
   gpuReserve: n('gpuReserve'),
+  gpuManual: n('gpuManual'),
   // OEM
   oem: z.string(),
   sku: z.string(),
@@ -200,6 +202,7 @@ export const initial: Design = {
   latency: 20,
   gpuHeadroom: 20,
   gpuReserve: 1,
+  gpuManual: 0,
   oem: 'Not selected',
   sku: '',
   catalogId: '',

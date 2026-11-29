@@ -81,4 +81,16 @@ describe('sizing behaviour', () => {
     expect(calculate({ ...initial, ai: ['RAG'], gpu: 'NVIDIA H100' }).gpuCount).toBeNull();
     expect(calculate({ ...initial, ai: ['RAG'], concurrent: 40 }).gpuCount).toBeNull();
   });
+
+  it('lets a manual GPU count override or supply the quantity', () => {
+    const none = calculate({ ...initial, ai: ['RAG'], gpu: 'NVIDIA B300', gpuPerNode: 4, gpuPerUnit: 1000 });
+    expect(none.gpuCount).toBeNull();
+    const manual = calculate({ ...initial, ai: ['RAG'], gpu: 'NVIDIA B300', gpuPerNode: 4, gpuPerUnit: 1000, gpuManual: 10 });
+    expect(manual).toMatchObject({ gpuCount: 10, gpuNodes: 3, status: 'Manual count', estimate: null });
+    expect(manual.hardware).toBe(10 * 1000 + manual.nodes * 0);
+    const over = calculate({ ...initial, ai: ['RAG'], gpuManual: 20 });
+    expect(over.gpuCount).toBe(20);
+    expect(over.estimate).not.toBeNull();
+    expect(calculate({ ...initial, gpuManual: 5 }).gpuCount).toBe(0);
+  });
 });
