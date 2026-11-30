@@ -14,7 +14,7 @@ First-time browser tests need `npx playwright install chromium`.
 
 ## Published app
 
-<https://mustafakaya.github.io/sovereign-private-cloud-designer/>
+<https://mustafakaya.github.io/sovereign-cloud-designer/>
 
 Pushes to `main` or `master` run the GitHub Pages workflow: install locked dependencies, run unit tests, build with the project URL base path, and deploy `dist`. The workflow can also be run manually from the repository's Actions tab. In Settings > Pages, the build source must be **GitHub Actions**.
 
