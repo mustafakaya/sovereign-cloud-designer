@@ -1,6 +1,6 @@
-# Microsoft Sovereign Private Cloud Designer
+# Sovereign Cloud Designer
 
-An interactive architecture design studio for sovereign private cloud on Azure Local. Users define requirements on the left, see the generated architecture on a graph canvas in the centre, and inspect any component on the right.
+An interactive architecture design studio for sovereign cloud on Azure Local. Users define requirements on the left, see the generated architecture on a graph canvas in the centre, and inspect any component on the right.
 
 ```
 npm install
