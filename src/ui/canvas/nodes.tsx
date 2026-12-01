@@ -134,6 +134,7 @@ function TenantsView({ data }: NodeProps<ArchRfNode>) {
 function GroupView({ data }: NodeProps<ArchRfNode>) {
   const { node } = data;
   const setLayerMode = useUi((s) => s.setLayerMode);
+  const setGroupMode = useUi((s) => s.setGroupMode);
   return (
     <div className={cls(data, `group layer-${node.layer} k-${node.kind}`)} data-testid={`node-${node.id}`} data-kind={node.kind} data-emphasis={data.emphasis}>
       <Handles />
@@ -150,7 +151,8 @@ function GroupView({ data }: NodeProps<ArchRfNode>) {
             data-testid={`toggle-${node.id}`}
             onClick={(e) => {
               e.stopPropagation();
-              setLayerMode(node.layer, data.collapsed ? undefined : 'collapsed');
+              if (node.meta?.clusterId) setGroupMode(node.id, data.collapsed ? undefined : 'collapsed');
+              else setLayerMode(node.layer, data.collapsed ? undefined : 'collapsed');
             }}
           >
             {data.collapsed ? '＋' : '–'}

@@ -1,6 +1,7 @@
 import type { Design } from './design';
-import { benchmarks } from './catalog/models';
+import { benchmarks, modelByName } from './catalog/models';
 import { hostPricing, type HostPricing } from './pricing';
+import { clusterDesign, demand } from './solution';
 
 export interface InfraSizing {
   cpu: number;
@@ -43,13 +44,19 @@ export interface CostEstimate {
   knownTco: number;
 }
 
-export type Calc = InfraSizing & GpuPlan & CostEstimate & { gpuReplicas: number | null; gpuCount: number | null };
+export type Calc = InfraSizing & GpuPlan & CostEstimate & {
+  gpuReplicas: number | null; gpuCount: number | null;
+  gpuCapacityUnknown?: boolean;
+  clusterDistribution?: number[];
+  aiPlans?: { id: string; name: string; model: string; gpu: string; requiredThroughputTps: number | null; modelMemoryGb: number | null; gpuMemoryDemandGb: number | null; plan: GpuPlan }[];
+  allocations?: { siteId: string; clusterId: string; design: Design; calc: Calc }[];
+};
 
-export function sizeInfra(d: Design): InfraSizing {
+export function sizeInfra(d: Design, demandOverride?: { cpu: number; memory: number; storage: number }): InfraSizing {
   const growth = 1 + d.growth / 100;
-  const cpu = ((d.vm * d.vcpu + (d.k8s ? d.k8sCpu : 0)) * growth) / Math.max(1, d.ratio);
-  const memory = (d.vm * d.ram + (d.k8s ? d.k8sRam : 0)) * growth;
-  const storage = ((d.vm * d.disk) / 1024) * growth;
+  const cpu = demandOverride?.cpu ?? ((d.vm * d.vcpu + (d.k8s ? d.k8sCpu : 0)) * growth) / Math.max(1, d.ratio);
+  const memory = demandOverride?.memory ?? (d.vm * d.ram + (d.k8s ? d.k8sRam : 0)) * growth;
+  const storage = demandOverride?.storage ?? ((d.vm * d.disk) / 1024) * growth;
   const rackAware = d.topology === 'Rack-aware cluster';
   const cpuNodes = Math.ceil(cpu / Math.max(1, (d.cores * d.util) / 100));
   const memNodes = Math.ceil(memory / Math.max(1, ((d.nodeRam - 48) * d.util) / 100));
@@ -123,8 +130,102 @@ export function estimateCost(d: Design, infra: InfraSizing, gpuCount: number | n
 }
 
 export function calculate(d: Design): Calc {
+  if (d.solution) return calculateSolution(d);
   const infra = sizeInfra(d);
   const gpu = planGpu(d);
   const cost = estimateCost(d, infra, gpu.count);
   return { ...infra, ...gpu, ...cost, gpuReplicas: gpu.replicas, gpuCount: gpu.count };
+}
+
+function calculateSolution(d: Design): Calc {
+  const solution = d.solution!;
+  const clusters = solution.sites.flatMap((s) => s.clusters);
+  const allocations = solution.sites.flatMap((site) => site.clusters.map((cluster) => {
+    const projected = clusterDesign(d, cluster);
+    const load = demand(cluster);
+    for (const link of solution.recovery.filter((r) => r.targetCluster === cluster.id)) {
+      const source = clusters.find((c) => c.id === link.sourceCluster)!;
+      const copy = demand(source);
+      load.cpu += copy.cpu * link.capacityPercent / 100;
+      load.memory += copy.memory * link.capacityPercent / 100;
+      load.storage += copy.storage * link.capacityPercent / 100;
+    }
+    // Reserve capacity applies to recovery-only demand as well as active workloads.
+    const active = load.cpu || load.memory || load.storage;
+    const input = { ...projected, vm: active ? Math.max(1, projected.vm) : 0 };
+    let infra = sizeInfra(input, load);
+    let distribution = [infra.nodes];
+    if (['Hyperconverged', 'Disaggregated'].includes(projected.topology) && infra.nodes > 16) {
+      const count = Math.ceil(Math.max(infra.cpuNodes, infra.memNodes, infra.storageNodes) / (16 - (active ? projected.failureReserve : 0)));
+      const perCluster = sizeInfra(input, { cpu: load.cpu / count, memory: load.memory / count, storage: load.storage / count });
+      distribution = Array.from({ length: count }, () => perCluster.nodes);
+      infra = {
+        ...infra, nodes: perCluster.nodes * count, clusters: count, racks: perCluster.racks * count,
+        cpuNodes: perCluster.cpuNodes * count, memNodes: perCluster.memNodes * count, storageNodes: perCluster.storageNodes * count,
+        totalCores: (perCluster.nodes * count + infra.mgmt) * projected.cores,
+        utilization: {
+          cpu: load.cpu / (perCluster.nodes * count * projected.cores) * 100,
+          memory: load.memory / (perCluster.nodes * count * Math.max(1, projected.nodeRam - 48)) * 100,
+          storage: infra.rawNeeded / (perCluster.nodes * count * projected.nodeRaw) * 100,
+        },
+      };
+    }
+    const aiPlans = cluster.aiWorkloads.map((w) => {
+      let plan = planGpu({ ...projected, ...w });
+      const noServingBenchmark = w.ai.some((scenario) => ['Training', 'Fine-tuning', 'GPU-as-a-Service', 'Computer vision', 'Speech'].includes(scenario));
+      if (noServingBenchmark) plan = {
+        ...plan, benchmarkTps: null, replicas: null, estimate: null,
+        count: w.gpuManual > 0 ? w.gpuManual : null,
+        gpuNodes: w.gpuManual > 0 ? Math.ceil(w.gpuManual / w.gpuPerNode) : 0,
+        status: w.gpuManual > 0 ? 'Manual count' : 'No matching benchmark',
+        note: 'No workload-specific performance benchmark is loaded for these scenarios. Chat inference samples do not size training, fine-tuning, vision, speech or GPU-as-a-Service. Any manual count requires workload benchmarking.',
+      };
+      const modelMemoryGb = !noServingBenchmark && w.gpu === 'NVIDIA A10' ? modelByName(w.model)?.gpuMemoryGb ?? null : null;
+      return {
+        id: w.id, name: w.name, model: w.model, gpu: w.gpu, requiredThroughputTps: noServingBenchmark ? null : plan.requiredTps, modelMemoryGb,
+        gpuMemoryDemandGb: modelMemoryGb !== null && plan.replicas !== null && !w.gpuManual ? modelMemoryGb * (plan.replicas + w.gpuReserve) : null,
+        plan,
+      };
+    });
+    const plans = aiPlans.map((a) => a.plan);
+    const unknown = plans.some((p) => p.count === null);
+    const gpuCount = unknown ? null : plans.reduce((n, p) => n + (p.count ?? 0), 0);
+    const gpuNodes = plans.reduce((n, p) => n + p.gpuNodes, 0);
+    const gpu = plans[0] ?? planGpu({ ...projected, ai: [] });
+    const replicas = plans.length && plans.every((p) => p.replicas !== null) ? plans.reduce((n, p) => n + p.replicas!, 0) : null;
+    const estimate = plans.length && plans.every((p) => p.estimate !== null) ? plans.reduce((n, p) => n + p.estimate!, 0) : null;
+    // GPU pools are dedicated; never count them as workload nodes or omit their billed cores.
+    const costInfra = { ...infra, totalCores: infra.totalCores + gpuNodes * projected.cores };
+    const cost = estimateCost(projected, costInfra, gpuCount);
+    cost.hardware += gpuNodes * projected.hardwarePerNode;
+    cost.knownTco += gpuNodes * projected.hardwarePerNode;
+    if (cost.tco !== null) cost.tco += gpuNodes * projected.hardwarePerNode;
+    if (unknown) { cost.tco = null; cost.annual = null; cost.monthlyBase = null; }
+    const calc: Calc = {
+      ...costInfra, ...gpu, ...cost, aiPlans, clusterDistribution: distribution, gpuCapacityUnknown: unknown,
+      gpuNodes, gpuCount, count: gpuCount, gpuReplicas: replicas, replicas, estimate,
+      benchmarkTps: plans.length === 1 ? gpu.benchmarkTps : null,
+      status: unknown ? 'No matching benchmark' : plans.some((p) => p.status === 'Manual count') ? 'Manual count' : gpu.status,
+      requiredTps: aiPlans.reduce((n, p) => n + (p.requiredThroughputTps ?? 0), 0),
+      note: aiPlans.map((a) => `${a.name}: ${a.plan.note}`).join(' ') || gpu.note,
+    };
+    return { siteId: site.id, clusterId: cluster.id, design: projected, calc };
+  }));
+  const base = allocations[0].calc;
+  const sum = (key: keyof InfraSizing) => allocations.reduce((n, a) => n + (typeof a.calc[key] === 'number' ? a.calc[key] as number : 0), 0);
+  const sumKnown = (key: 'tco' | 'annual' | 'monthlyBase' | 'gpuCount') => allocations.some((a) => a.calc[key] === null) ? null : allocations.reduce((n, a) => n + (a.calc[key] ?? 0), 0);
+  return {
+    ...base, allocations,
+    gpuCapacityUnknown: allocations.some((a) => a.calc.gpuCapacityUnknown),
+    cpu: sum('cpu'), memory: sum('memory'), storage: sum('storage'), rawNeeded: sum('rawNeeded'),
+    cpuNodes: sum('cpuNodes'), memNodes: sum('memNodes'), storageNodes: sum('storageNodes'),
+    nodes: sum('nodes'), clusters: sum('clusters'), racks: sum('racks'), mgmt: sum('mgmt'), drNodes: 0,
+    totalCores: sum('totalCores'), gpuCount: sumKnown('gpuCount'), count: sumKnown('gpuCount'),
+    gpuNodes: allocations.reduce((n, a) => n + a.calc.gpuNodes, 0),
+    hardware: allocations.reduce((n, a) => n + a.calc.hardware, 0),
+    knownAnnual: allocations.reduce((n, a) => n + a.calc.knownAnnual, 0),
+    knownTco: allocations.reduce((n, a) => n + a.calc.knownTco, 0),
+    tco: sumKnown('tco'), annual: sumKnown('annual'), monthlyBase: sumKnown('monthlyBase'),
+    note: 'Per-cluster sizing. Recovery allocations are capacity targets, not replication or failover support approval.',
+  };
 }

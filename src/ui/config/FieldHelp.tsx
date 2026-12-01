@@ -3,6 +3,8 @@ import { Popover, PopoverSurface, PopoverTrigger } from '@fluentui/react-compone
 import type { Design } from '../../domain/design';
 
 const explanations: Record<keyof Design, string> = {
+  solution: 'Named sites, clusters, mixed workload groups and explicit recovery capacity allocations share the same design engine. Product support and failover require engineering validation.',
+  requirementLinks: 'Approved requirement mappings and source references for architecture traceability. Changing a design does not make its originating requirement compliant.',
   project: 'A name for this design, used in the summary and exported file. It does not change sizing.',
   mode: 'Connected uses Azure-hosted management and an outbound connection. Disconnected uses a local control plane and separately sized management nodes inside your datacenter. Choose according to your connectivity and sovereignty requirements.',
   region: 'The Azure region where control-plane resources are created, not the physical location of your servers. Check the supported region list for your topology, cloud and services.',

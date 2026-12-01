@@ -24,6 +24,34 @@ button, input, select { font: inherit; }
 .muted { color: var(--muted); }
 .tiny { font-size: 11px; }
 :focus-visible { outline: 2px solid var(--azure); outline-offset: 2px; }
+.ai-entry { color: var(--purple); background: var(--purple-soft); }
+.import-surface { width: min(1200px, 96vw) !important; max-width: 1200px !important; max-height: 94vh; }
+.import-surface h2 { font-size: 19px; color: var(--azure-dark); }
+.import-surface h3 { font-size: 15px; }
+.import-surface label, .solution-editor label { display: grid; gap: 4px; font-size: 12px; margin: 6px 0; }
+.import-surface input, .import-surface select, .import-surface textarea, .solution-editor input, .solution-editor select { min-width: 0; border: 1px solid #b9cbdc; border-radius: 5px; padding: 6px; background: white; color: var(--ink); }
+.import-surface input[type="checkbox"], .solution-editor input[type="checkbox"] { width: 16px; height: 16px; }
+.import-surface textarea { width: 100%; min-height: 65px; resize: vertical; }
+.import-header { border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+.import-badge { font-size: 12px; background: var(--purple-soft); color: var(--purple); border-radius: 8px; padding: 5px 8px; display: inline-block; }
+.import-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0; }
+.import-steps button { border: 1px solid var(--line); padding: 8px; border-radius: 8px; color: var(--azure-dark); background: #fff; cursor: pointer; }
+.import-steps button.active { background: var(--purple-soft); border-color: var(--purple); }
+.import-card { padding: 14px; margin: 10px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.import-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.import-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 6px 12px; }
+.import-error { background: #fdecef; color: #96243a; padding: 12px; border-radius: 8px; overflow-wrap: anywhere; }
+.import-surface pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 inherit; max-height: 250px; overflow: auto; }
+.import-surface details, .solution-editor details { padding: 10px 4px; border-bottom: 1px solid var(--line); }
+.import-surface summary, .solution-editor summary { cursor: pointer; font-weight: 600; color: var(--azure-dark); }
+.import-mapping { display: flex; gap: 8px; margin: 6px 0; flex-wrap: wrap; }
+.import-table { overflow: auto; }
+.import-table table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.import-table th, .import-table td { min-width: 120px; max-width: 330px; overflow-wrap: anywhere; text-align: left; vertical-align: top; border: 1px solid var(--line); padding: 8px; }
+.import-surface .import-approval { display: flex; align-items: center; gap: 8px; }
+.solution-editor { padding: 10px; }
+.solution-editor fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 10px 0; }
+.import-footer { justify-content: flex-end; border-top: 1px solid var(--line); padding-top: 12px; }
 
 .app-root { height: 100vh; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--ink); }
 

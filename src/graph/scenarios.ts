@@ -40,6 +40,12 @@ export interface ScenarioAvailability {
 }
 
 export function scenarioAvailability(id: ScenarioId, d: Design): ScenarioAvailability {
+  if (d.solution) {
+    const clusters = d.solution.sites.flatMap((s) => s.clusters);
+    if (id === 'ai' && !clusters.some((c) => c.aiWorkloads.length)) return { ok: false, message: 'No AI workload is assigned.', section: 'ai' };
+    if (id === 'dr' && !d.solution.recovery.length) return { ok: false, message: 'No recovery allocation is configured.', section: 'bcdr' };
+    return { ok: true, message: '' };
+  }
   if (id === 'ai' && !d.ai.length) return { ok: false, message: 'No AI scenario is selected yet. Choose RAG, agentic AI or another scenario to introduce the AI architecture.', section: 'ai' };
   if (id === 'tenancy' && d.tenancy === 'Single tenant') return { ok: false, message: 'Multi-tenancy is not enabled. Choose a tenant isolation model to introduce operator boundaries, pools and slices.', section: 'tenancy' };
   if (id === 'dr' && !d.dr) return { ok: false, message: 'Disaster recovery is off. Enable it to introduce the secondary datacenter and replication.', section: 'bcdr' };
@@ -68,7 +74,7 @@ export interface ViewState {
 
 const LAYERS: LayerId[] = ['site', 'control', 'connectivity', 'ai', 'services', 'tenancy', 'platform', 'physical', 'secondary'];
 
-export function computeView(graph: ArchGraph, scenario: ScenarioId, overrides: Partial<Record<LayerId, LayerMode>>, selection: Selection): ViewState {
+export function computeView(graph: ArchGraph, scenario: ScenarioId, overrides: Partial<Record<LayerId, LayerMode>>, selection: Selection, groups: Record<string, LayerMode> = {}): ViewState {
   const def = scenarioDef(scenario);
   const byId = new Map(graph.nodes.map((n) => [n.id, n]));
   const children = new Map<string, ArchNode[]>();
@@ -79,19 +85,31 @@ export function computeView(graph: ArchGraph, scenario: ScenarioId, overrides: P
   const layerMode = {} as Record<LayerId, LayerMode>;
   for (const l of LAYERS) layerMode[l] = overrides[l] ?? (autoExpand || def.expandLayers.includes(l) ? 'expanded' : 'summary');
 
-  const heads = new Map<LayerId, string>();
-  for (const n of graph.nodes) if (n.collapsible) heads.set(n.layer, n.id);
+  const headOf = (node: ArchNode) => {
+    let head: ArchNode | undefined = node;
+    while (head && !head.collapsible) head = head.parentId ? byId.get(head.parentId) : undefined;
+    return head;
+  };
+  const modeOf = (node: ArchNode) => groups[headOf(node)?.id ?? ''] ?? layerMode[node.layer];
   const hidden = new Set<string>();
   const collapsed = new Set<string>();
   for (const n of graph.nodes) {
-    if (layerMode[n.layer] !== 'collapsed' || !heads.has(n.layer)) continue;
-    if (n.collapsible) collapsed.add(n.id);
+    if (modeOf(n) !== 'collapsed' || !headOf(n)) continue;
+    if (headOf(n)?.id === n.id) collapsed.add(n.id);
     else hidden.add(n.id);
   }
-  const effective = (id: string) => (hidden.has(id) ? heads.get(byId.get(id)!.layer) ?? id : id);
+  const effective = (id: string): string => {
+    if (!hidden.has(id)) return id;
+    let node = byId.get(id);
+    while (node?.parentId) {
+      node = byId.get(node.parentId);
+      if (node?.collapsible && collapsed.has(node.id)) return node.id;
+    }
+    return id;
+  };
 
   const detail = new Map<string, 'summary' | 'expanded'>();
-  for (const n of graph.nodes) detail.set(n.id, layerMode[n.layer] === 'expanded' ? 'expanded' : 'summary');
+  for (const n of graph.nodes) detail.set(n.id, modeOf(n) === 'expanded' ? 'expanded' : 'summary');
 
   // Selection neighbourhood: everything on the flows that touch the selected node, edge or flow.
   const selected = new Set<string>();

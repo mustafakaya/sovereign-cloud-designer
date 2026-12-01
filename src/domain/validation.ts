@@ -13,6 +13,15 @@ export interface Finding {
 }
 
 export function findings(d: Design, c: Calc = calculate(d)): Finding[] {
+  if (d.solution && c.allocations) return [
+    ...c.allocations.flatMap((a) => [
+      ...findings(a.design, a.calc),
+      ...(a.design.nodeRam <= 48 ? [{ level: 'Blocker' as const, scope: 'infrastructure' as const, text: 'Node RAM must exceed the 48 GB host reserve before workload memory capacity can be relied on.' }] : []),
+      ...(a.calc.gpuCapacityUnknown ? [{ level: 'Review' as const, scope: 'ai' as const, text: 'GPU-equipped server capacity and billed cores are incomplete. Displayed server/core counts and hardware costs are known subtotals only; total host cost/TCO remain unknown.' }] : []),
+    ].map((f) => ({ ...f, text: `[${a.siteId} / ${a.clusterId}] ${f.text}` }))),
+    ...d.solution.recovery.map((r): Finding => ({ level: 'Review', scope: 'dr', text: `${r.sourceCluster} → ${r.targetCluster}: recovery capacity and RPO/RTO are unvalidated targets, not replication support evidence.` })),
+    { level: 'Review', scope: 'infrastructure', text: 'Multi-site allocation is a planning model. Validate exact hardware, release, management boundaries and failover with engineering.' },
+  ];
   const out: Finding[] = [];
   const add = (level: Finding['level'], scope: FindingScope, text: string) => out.push({ level, scope, text });
 

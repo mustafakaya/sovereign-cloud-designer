@@ -72,7 +72,7 @@ export const RANGES = {
 export type NumericKey = keyof typeof RANGES;
 const n = (k: NumericKey) => z.number().min(RANGES[k][0]).max(RANGES[k][1]);
 
-export const designSchema = z.object({
+export const legacyDesignSchema = z.object({
   project: z.string().max(120),
   mode: z.enum(MODES),
   region: z.enum(REGION_NAMES),
@@ -151,7 +151,80 @@ export const designSchema = z.object({
   discount: n('discount'),
 });
 
+const id = z.string().min(1).max(120);
+const amount = z.number().finite().nonnegative();
+export const vmGroupSchema = z.object({
+  id, name: z.string().min(1), count: n('vm').int(), vcpu: n('vcpu').int(),
+  ram: n('ram'), disk: amount.max(100000), growth: n('growth'), ratio: n('ratio'),
+});
+export const kubernetesGroupSchema = z.object({
+  id, name: z.string().min(1), cpu: n('k8sCpu'), ram: n('k8sRam'), storage: amount, growth: n('growth'), ratio: n('ratio'),
+});
+export const aiGroupSchema = legacyDesignSchema.pick({
+  ai: true, modelCategory: true, model: true, embeddingModel: true, speechModel: true, guardrailModel: true,
+  gpu: true, gpuPerNode: true, concurrent: true, outputTokens: true, latency: true,
+  gpuHeadroom: true, gpuReserve: true, gpuManual: true,
+}).extend({ id, name: z.string().min(1) });
+export const clusterSettingsSchema = legacyDesignSchema.omit({
+  project: true, vm: true, vcpu: true, ram: true, disk: true, k8s: true, k8sCpu: true, k8sRam: true,
+  growth: true, ratio: true, ai: true, modelCategory: true, model: true, embeddingModel: true,
+  speechModel: true, guardrailModel: true, gpu: true, gpuPerNode: true, concurrent: true,
+  outputTokens: true, latency: true, gpuHeadroom: true, gpuReserve: true, gpuManual: true,
+  dr: true, drStrategy: true, replication: true, rpo: true, rto: true, bandwidth: true,
+});
+export const solutionSchema = z.object({
+  sites: z.array(z.object({
+    id, name: z.string().min(1), role: z.enum(['Active', 'Recovery', 'Mixed']),
+    clusters: z.array(z.object({
+      id, name: z.string().min(1), settings: clusterSettingsSchema,
+      vms: z.array(vmGroupSchema), kubernetes: z.array(kubernetesGroupSchema),
+      aiWorkloads: z.array(aiGroupSchema),
+    })).min(1),
+  })).min(1),
+  recovery: z.array(z.object({
+    id, sourceCluster: id, targetCluster: id, capacityPercent: amount.max(100),
+    rpo: amount, rto: amount, bandwidth: amount,
+    replication: z.enum(REPLICATIONS),
+  })),
+}).superRefine((solution, ctx) => {
+  const ids = new Set<string>();
+  const clusters = new Map<string, string>();
+  for (const site of solution.sites) {
+    for (const entity of [site, ...site.clusters, ...site.clusters.flatMap((c) => [...c.vms, ...c.kubernetes, ...c.aiWorkloads])]) {
+      if (ids.has(entity.id)) ctx.addIssue({ code: 'custom', message: `Duplicate entity ID: ${entity.id}` });
+      ids.add(entity.id);
+    }
+    for (const cluster of site.clusters) clusters.set(cluster.id, site.id);
+  }
+  const targets = new Set<string>();
+  for (const link of solution.recovery) {
+    if (!clusters.has(link.sourceCluster) || !clusters.has(link.targetCluster) || link.sourceCluster === link.targetCluster)
+      ctx.addIssue({ code: 'custom', message: 'Recovery must reference distinct existing clusters.' });
+    const pair = `${link.sourceCluster}>${link.targetCluster}`;
+    if (targets.has(pair)) ctx.addIssue({ code: 'custom', message: 'Duplicate recovery allocation.' });
+    targets.add(pair);
+    if (clusters.get(link.sourceCluster) === clusters.get(link.targetCluster))
+      ctx.addIssue({ code: 'custom', message: 'Site disaster recovery requires source and target clusters at different sites.' });
+  }
+  const active = new Set<string>();
+  const visited = new Set<string>();
+  const visit = (clusterId: string): boolean => {
+    if (active.has(clusterId)) return true;
+    if (visited.has(clusterId)) return false;
+    active.add(clusterId);
+    for (const link of solution.recovery.filter((r) => r.sourceCluster === clusterId)) if (visit(link.targetCluster)) return true;
+    active.delete(clusterId); visited.add(clusterId); return false;
+  };
+  if ([...clusters.keys()].some(visit)) ctx.addIssue({ code: 'custom', message: 'Cyclic recovery allocations require engineering review; model independent targets without a recovery loop.' });
+});
+export const designSchema = legacyDesignSchema.extend({
+  solution: solutionSchema.optional(),
+  requirementLinks: z.array(z.object({ requirementId: id, clusterId: id, workloadId: z.string(), field: z.string(), sourceIds: z.array(z.string()) })).optional(),
+});
 export type Design = z.infer<typeof designSchema>;
+export type Solution = z.infer<typeof solutionSchema>;
+export type Cluster = Solution['sites'][number]['clusters'][number];
+export type VmGroup = z.infer<typeof vmGroupSchema>;
 
 export const initial: Design = {
   project: 'New sovereign cloud design',

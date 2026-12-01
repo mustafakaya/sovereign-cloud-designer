@@ -15,6 +15,9 @@ import { SupportPill } from '../canvas/nodes';
 import { GlyphIcon } from '../canvas/Glyph';
 import { iconUrl } from '../icons';
 import { componentAbout } from './componentAbout';
+import { SolutionEditor } from '../config/SolutionEditor';
+import { useImport } from '../../state/importStore';
+import { assessRequirements } from '../../domain/requirements/compliance';
 
 const KIND_SCOPE: Record<string, FindingScope[]> = {
   'conn-region': ['connectivity'], 'conn-transport': ['connectivity'], 'conn-proxy': ['connectivity'], 'conn-firewall': ['connectivity'], 'conn-gateway': ['connectivity'], 'connectivity-layer': ['connectivity'],
@@ -59,6 +62,20 @@ function NodeConfig({ node }: { node: ArchNode }) {
   const q = qualifyOEM(d.oem, d.sku, d.catalogId);
   const spec = modelByName(d.model);
   const bench = benchmarks[d.model];
+  if (d.solution) {
+    const allocation = c.allocations?.find((a) => a.clusterId === node.meta?.clusterId);
+    if (!allocation) return <Section title="Site configuration"><p className="note">Select a cluster or workload component to inspect its sizing and edit its configuration.</p></Section>;
+    const result = allocation.calc;
+    return <>
+      <Section title="Sizing" testid="insp-sizing"><Facts rows={[
+        ['Cluster profile', allocation.clusterId], ['Physical core demand', result.cpu.toFixed(1)], ['Memory demand', `${result.memory.toFixed(1)} GB`],
+        ['Storage', `${result.storage.toFixed(1)} TB usable / ${result.rawNeeded.toFixed(1)} TB raw`],
+        ['Workload nodes / clusters', `${result.nodes} / ${result.clusters}`], ['Node distribution', result.clusterDistribution?.join(' + ')],
+        ['Management nodes', result.mgmt], ['Dedicated GPU nodes', result.gpuCapacityUnknown ? 'Unknown (known subtotal: ' + result.gpuNodes + ')' : result.gpuNodes],
+      ]} /><p className="note">{result.note}</p></Section>
+      <Section title="Site / cluster configuration"><SolutionEditor key={allocation.clusterId} focusedCluster={allocation.clusterId} /></Section>
+    </>;
+  }
   switch (node.kind) {
     case 'compute-nodes':
     case 'physical':
@@ -271,7 +288,7 @@ function EdgeInspector({ edge }: { edge: ArchEdge }) {
           <Facts rows={[['Recovery dependencies', 'Secondary Azure Local platform, recovery nodes, WAN bandwidth, matching topology pattern'], ['Recovery nodes', `${c.drNodes} (${d.drStrategy})`]]} />
         </Section>
       )}
-      {edge.flow === 'inference' && (
+      {edge.flow === 'inference' && !d.solution && (
         <Section title="Inference demand" testid="insp-sizing"><div className="grid2"><NumField k="concurrent" label="Peak concurrency" /><NumField k="outputTokens" label="Output tokens" /></div></Section>
       )}
     </>
@@ -283,6 +300,8 @@ export function Inspector() {
   const select = useUi((s) => s.select);
   const setInspectorOpen = useUi((s) => s.setInspectorOpen);
   const patch = useDesign((s) => s.patch);
+  const requirements = useImport((s) => s.requirements);
+  const evidence = useImport((s) => s.evidence);
   if (!selection) return null;
 
   const closeBtn = <button type="button" className="icon-btn" aria-label="Close inspector" onClick={() => { setInspectorOpen(false); select(null); }} data-testid="inspector-close">✕</button>;
@@ -342,6 +361,10 @@ export function Inspector() {
       {about && <Section title="About" testid="insp-about"><p className="note">{about}</p></Section>}
 
       <NodeConfig node={node} />
+      {d.solution && <Section title="Originating requirements and assumptions">
+        <p className="note">This component exists because of the approved {String(node.meta?.clusterId ?? 'site')} configuration. Counts use the shared sizing engine. Configuration values are planning inputs, not product certification.</p>
+        <ul>{requirements.filter((r) => node.requirementIds?.includes(r.id)).map((r) => <li key={r.id}><strong>{r.id}</strong>: {r.requirement}<br />{assessRequirements([r], d, evidence)[0].status}<br />{r.sources.map((s) => s.locator).join('; ')}</li>)}</ul>
+      </Section>}
 
       <Section title="Supportability" testid="insp-support">
         {node.support ? <p><SupportPill status={node.support} /> {node.supportNote}</p> : <p className="note">No product-specific supportability claim is made for this component.</p>}

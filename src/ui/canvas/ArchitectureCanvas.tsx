@@ -28,6 +28,8 @@ function Canvas() {
   const setOutline = useUi((s) => s.setOutline);
   const openSection = useUi((s) => s.openSection);
   const patch = useDesign((s) => s.patch);
+  const siteFocus = useUi((s) => s.siteFocus);
+  const setSiteFocus = useUi((s) => s.setSiteFocus);
   const rf = useReactFlow();
   const wrapRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -171,6 +173,7 @@ function Canvas() {
       )}
 
       <div className="canvas-tools" role="toolbar" aria-label="Canvas tools">
+        {design.solution && <select aria-label="Architecture site view" value={siteFocus} onChange={(e) => setSiteFocus(e.target.value)}><option value="">All sites</option>{design.solution.sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>}
         <button type="button" onClick={() => rf.zoomIn({ duration: 150 })} aria-label="Zoom in" disabled={outline}>＋</button>
         <button type="button" onClick={() => rf.zoomOut({ duration: 150 })} aria-label="Zoom out" disabled={outline}>－</button>
         <button type="button" onClick={() => fit(250)} aria-label="Fit to view" data-testid="fit" disabled={outline}>⤢</button>
@@ -181,7 +184,7 @@ function Canvas() {
         <div className="canvas-banner" role="status" data-testid="scenario-empty">
           <span>{availability.message}</span>
           <span className="banner-actions">
-            {enable && <button type="button" className="btn primary sm" onClick={() => patch(enable.patch)} data-testid="scenario-enable">{enable.label}</button>}
+            {enable && !design.solution && <button type="button" className="btn primary sm" onClick={() => patch(enable.patch)} data-testid="scenario-enable">{enable.label}</button>}
             {availability.section && <button type="button" className="btn sm" onClick={() => openSection(availability.section as never)}>Open settings</button>}
           </span>
         </div>

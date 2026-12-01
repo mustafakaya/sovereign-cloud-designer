@@ -10,6 +10,26 @@ export function SummaryDialog() {
   const open = useUi((s) => s.summaryOpen);
   const setOpen = useUi((s) => s.setSummaryOpen);
   const { design: d, calc: c, issues, recommendations } = useArchitecture();
+  if (d.solution) return <Dialog open={open} onOpenChange={(_, data) => setOpen(data.open)}>
+    <DialogSurface className="summary-surface" aria-label="Solution summary"><DialogBody>
+      <DialogTitle>{d.project}</DialogTitle><DialogContent><div className="summary" data-testid="summary">
+        <h4>Multi-site architecture</h4>
+        <p>Planning candidate. Product, OEM, replication and failover eligibility require validation. Workload, recovery, management and GPU capacities are scoped to their assigned cluster.</p>
+        {d.solution.sites.map((site) => <section key={site.id}><h4>{site.name} · {site.role}</h4>
+          {site.clusters.map((cluster) => {
+            const result = c.allocations!.find((a) => a.clusterId === cluster.id)!.calc;
+            return <div key={cluster.id}><h5>{cluster.name}: {cluster.settings.mode} · {cluster.settings.topology}</h5>
+              <p>{result.nodes} workload nodes · {result.clusters} clusters (distribution: {result.clusterDistribution?.join(' + ')}) · {result.racks} racks · {result.mgmt} management nodes · {result.gpuCapacityUnknown ? 'Unknown total' : result.gpuNodes} dedicated GPU nodes.</p>
+              <p>{result.cpu.toFixed(1)} physical cores demand · {result.memory.toFixed(1)} GB RAM · {result.storage.toFixed(1)} TB usable / {result.rawNeeded.toFixed(1)} TB raw. GPU count: {result.gpuCount ?? 'Unknown'}.</p>
+              <p>{result.note} Host fee: {dollars(result.monthlyBase)}/month; {cluster.settings.term}-year TCO: {dollars(result.tco)} (assumption-based, not a quote).</p>
+            </div>;
+          })}
+        </section>)}
+        <h4>Findings</h4><ul className="findings">{issues.map((f, i) => <li key={i} className={f.level.toLowerCase()}>{f.level}: {f.text}</li>)}</ul>
+      </div></DialogContent>
+      <DialogActions><button className="btn" onClick={() => exportDesign({ version: '13', memoryOnly: true, design: d, sizing: c, findings: issues })}>Export JSON</button><button className="btn" onClick={() => window.print()}>Print</button><button className="btn primary" onClick={() => setOpen(false)} data-testid="summary-close">Close</button></DialogActions>
+    </DialogBody></DialogSurface>
+  </Dialog>;
   return (
     <Dialog open={open} onOpenChange={(_, data) => setOpen(data.open)}>
       <DialogSurface className="summary-surface" aria-label="Solution summary">

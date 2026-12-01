@@ -5,9 +5,13 @@ import type { LayerMode, Selection } from '../graph/scenarios';
 export type SectionId = 'sovereignty' | 'connectivity' | 'workloads' | 'services' | 'tenancy' | 'infrastructure' | 'oem' | 'ai' | 'security' | 'bcdr' | 'commercial';
 
 interface UiState {
+  siteFocus: string;
+  setSiteFocus: (id: string) => void;
   scenario: ScenarioId;
   selection: Selection;
   layerOverrides: Partial<Record<LayerId, LayerMode>>;
+  groupOverrides: Record<string, LayerMode>;
+  setGroupMode: (id: string, mode: LayerMode | undefined) => void;
   openSections: SectionId[];
   leftOpen: boolean;
   inspectorOpen: boolean;
@@ -37,9 +41,17 @@ const initialLeftOpen = () => {
 };
 
 export const useUi = create<UiState>((set) => ({
+  siteFocus: '',
+  setSiteFocus: (siteFocus) => set({ siteFocus, selection: null }),
   scenario: 'overview',
   selection: null,
   layerOverrides: {},
+  groupOverrides: {},
+  setGroupMode: (id, mode) => set((s) => {
+    const groupOverrides = { ...s.groupOverrides };
+    if (mode) groupOverrides[id] = mode; else delete groupOverrides[id];
+    return { groupOverrides };
+  }),
   openSections: ['sovereignty', 'connectivity'],
   leftOpen: initialLeftOpen(),
   inspectorOpen: true,

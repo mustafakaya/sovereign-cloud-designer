@@ -34,14 +34,17 @@ const polyLength = (pts: Pt[]) => pts.slice(1).reduce((a, p, i) => a + Math.abs(
 export function routeEdges(graph: ArchGraph, views: EdgeView[], boxes: Map<string, Box>): Map<string, Route> {
   const layerOf = new Map(graph.nodes.map((n) => [n.id, n.layer]));
   const routes = new Map<string, Route>();
-  const site = boxes.get('site.primary');
-  const localControl = graph.nodes.find((n) => n.id === 'g.control')?.parentId === 'site.primary';
+  const byId = new Map(graph.nodes.map((n) => [n.id, n]));
   let ctrlLane = 0;
-  const upper = (layer: string | undefined) => (layer === 'connectivity' ? boxes.get('g.connectivity') : layer === 'control' ? boxes.get('g.control') : undefined);
   // Management takes the lane closest to the datacenter.
   const ordered = [...views].sort((a, b) => Number(b.edge.flow === 'management') - Number(a.edge.flow === 'management'));
 
   for (const ev of ordered) {
+    const node = byId.get(ev.target) ?? byId.get(ev.source);
+    const prefix = node?.meta?.clusterId ? `${node.meta.siteId}/${node.meta.clusterId}/` : '';
+    const site = boxes.get(prefix + 'site.primary');
+    const localControl = byId.get(prefix + 'g.control')?.parentId === prefix + 'site.primary';
+    const upper = (layer: string | undefined) => (layer === 'connectivity' ? boxes.get(prefix + 'g.connectivity') : layer === 'control' ? boxes.get(prefix + 'g.control') : undefined);
     const s = boxes.get(ev.source);
     const t = boxes.get(ev.target);
     if (!s || !t) continue;
@@ -49,7 +52,7 @@ export function routeEdges(graph: ArchGraph, views: EdgeView[], boxes: Map<strin
     const tl = layerOf.get(ev.target);
     let route: Route | undefined;
 
-    if (ev.source === 'site.primary' && ev.target === 'site.secondary') {
+    if (ev.edge.flow === 'replication') {
       const a = mid(s, 'r');
       const b = mid(t, 'l');
       route = { sourceHandle: 'r', targetHandle: 'l', points: [a, { x: b.x, y: a.y }].concat(b.y === a.y ? [] : [b]), length: Math.abs(b.x - a.x) };
@@ -73,7 +76,7 @@ export function routeEdges(graph: ArchGraph, views: EdgeView[], boxes: Map<strin
       const b = mid(t, 'b');
       const pts = [a, { x: gx, y: a.y }, { x: gx, y: y1 }, { x: b.x, y: y1 }, b];
       route = { sourceHandle: 'l', targetHandle: 'b', points: pts, length: polyLength(pts) };
-    } else if (site && ev.target === 'phys.gpu' && sl === 'ai') {
+    } else if (site && byId.get(ev.target)?.kind === 'gpu' && sl === 'ai') {
       const gx = site.x + site.w + 14;
       const a = mid(s, 't');
       const b = mid(t, 'r');

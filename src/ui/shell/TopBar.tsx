@@ -4,7 +4,10 @@ import { useDesign } from '../../state/designStore';
 import { useUi } from '../../state/uiStore';
 import { SCENARIOS } from '../../graph/scenarios';
 import { countByLevel } from '../../domain/validation';
-import { sampleDesign, sanitizeDesign } from '../../domain/design';
+import { sampleDesign, sanitizeDesign, designSchema } from '../../domain/design';
+import { useImport } from '../../state/importStore';
+import { requirementsSchema, evidenceSchema } from '../../domain/requirements/contracts';
+import { documentSchema } from '../../documents/contracts';
 import { iconUrl } from '../icons';
 
 const SHORT: Record<string, string> = { overview: 'Overview', ai: 'AI', tenancy: 'Tenancy', infrastructure: 'Infra', security: 'Security', dr: 'DR' };
@@ -38,16 +41,37 @@ export function TopBar() {
   const set = useDesign((s) => s.set);
   const replace = useDesign((s) => s.replace);
   const reset = useDesign((s) => s.reset);
+  const beginImport = useDesign((s) => s.beginImport);
+  const transient = useDesign((s) => s.transient);
+  const leaveImport = useDesign((s) => s.leaveImport);
+  const setImportOpen = useImport((s) => s.setOpen);
   const [findingsOpen, setFindingsOpen] = useState(false);
   const counts = countByLevel(issues);
 
   const onImport = async (file: File | undefined) => {
     if (!file) return;
     try {
+      if (file.size > 25 * 1024 ** 2) throw new Error('JSON reopening is limited to 25 MiB. Re-import the original documents in smaller sets; do not split a solution JSON file.');
       const raw = JSON.parse(await file.text());
-      replace(sanitizeDesign(raw?.design ?? raw));
-    } catch {
-      alert('That file is not a valid design export.');
+      const proposal = raw?.memoryOnly || raw?.design?.solution || raw?.solution ? designSchema.parse(raw?.design ?? raw) : null;
+      const review = raw?.requirements ? {
+        requirements: requirementsSchema.parse(raw.requirements),
+        documents: documentSchema.array().max(20).parse(raw.documents),
+        evidence: evidenceSchema.array().parse(raw.evidence ?? []),
+      } : null;
+      if (review) {
+        if (transient && !proposal) leaveImport();
+        useImport.getState().load(review.documents, review.requirements);
+        for (const evidence of review.evidence) useImport.getState().addEvidence({ ...evidence, reviewed: false });
+        setImportOpen(true);
+      } else useImport.getState().clear();
+      if (proposal) {
+        beginImport(proposal);
+        return;
+      }
+      if (!review) replace(sanitizeDesign(raw?.design ?? raw));
+    } catch (error) {
+      alert(`That file is not a valid design export. ${error instanceof Error ? error.message : ''}`);
     }
   };
 
@@ -62,11 +86,12 @@ export function TopBar() {
             <small data-testid="project-name">{d.project}</small>
           </div>
         </div>
-        <div className="segmented mode" role="radiogroup" aria-label="Operating mode">
+        {!d.solution && <div className="segmented mode" role="radiogroup" aria-label="Operating mode">
           {(['Connected', 'Disconnected'] as const).map((m) => (
             <button key={m} type="button" role="radio" aria-checked={d.mode === m} className={d.mode === m ? 'on' : ''} data-testid={`mode-${m}`} onClick={() => set('mode', m)}>{m}</button>
           ))}
-        </div>
+        </div>}
+        {d.solution && <span className="import-badge">{d.solution.sites.length} sites · scoped operating modes</span>}
         <div className="spacer" />
         <nav className="scenarios" aria-label="Scenario" data-testid="scenario-selector">
           <span className="scenarios-label">Scenario</span>
@@ -80,21 +105,23 @@ export function TopBar() {
           </div>
         </nav>
         <div className="actions">
+          <button type="button" className="btn ai-entry" onClick={() => setImportOpen(true)}>Import RFI/RFP</button>
+          {transient && <button className="btn" onClick={() => { if (confirm('Leave the unsaved imported workspace and restore your manual design?')) leaveImport(); }}>Unsaved import · Restore manual</button>}
           <button type="button" className="btn" onClick={() => replace(sampleDesign)} data-testid="load-sample">Sample</button>
           <button type="button" className="btn primary" onClick={() => setSummaryOpen(true)} data-testid="open-summary">Summary</button>
-          <button type="button" className="btn" onClick={() => exportDesign({ version: '12', design: d, sizing: c, findings: issues })} data-testid="export">Export</button>
-          <label className="btn file">Import<input type="file" accept="application/json,.json" onChange={(e) => { void onImport(e.target.files?.[0]); e.target.value = ''; }} /></label>
+          <button type="button" className="btn" onClick={() => exportDesign({ version: d.solution ? '13' : '12', memoryOnly: transient, design: d, sizing: c, findings: issues })} data-testid="export">Export</button>
+          <label className="btn file">Import design<input type="file" accept="application/json,.json" onChange={(e) => { void onImport(e.target.files?.[0]); e.target.value = ''; }} /></label>
           <button type="button" className="btn" onClick={() => { if (confirm('Reset the design?')) reset(); }} data-testid="reset">Reset</button>
         </div>
       </div>
       <div className="kpi-row" data-testid="kpi-strip">
-        <Kpi id="nodes" label="Primary nodes" value={c.nodes} />
-        <Kpi id="racks" label="Racks" value={c.racks} />
-        {d.dr && <Kpi id="dr" label="Recovery nodes" value={c.drNodes} />}
-        {d.mode === 'Disconnected' && <Kpi id="mgmt" label="Mgmt nodes" value={c.mgmt} />}
-        {d.ai.length > 0 && <Kpi id="gpu" label="GPUs" value={c.gpuCount ?? 'TBD'} />}
-        <Kpi id="cores" label="Billed cores" value={c.totalCores.toLocaleString('en-US')} />
-        <Kpi id="tco" label={`${d.term}-yr TCO`} value={dollars(c.tco)} />
+        <Kpi id="nodes" label={d.solution ? 'Workload nodes (all sites)' : 'Primary nodes'} value={c.nodes} />
+        <Kpi id="racks" label={d.solution ? 'Workload racks' : 'Racks'} value={c.racks} />
+        {!d.solution && d.dr && <Kpi id="dr" label="Recovery nodes" value={c.drNodes} />}
+        {(d.solution ? c.mgmt > 0 : d.mode === 'Disconnected') && <Kpi id="mgmt" label="Mgmt nodes" value={c.mgmt} />}
+        {(d.solution ? d.solution.sites.some((s) => s.clusters.some((c) => c.aiWorkloads.length)) : d.ai.length > 0) && <Kpi id="gpu" label="GPUs" value={c.gpuCount ?? 'TBD'} />}
+        <Kpi id="cores" label={c.gpuCapacityUnknown ? 'Known billed cores (incomplete)' : 'Billed cores'} value={c.totalCores.toLocaleString('en-US')} />
+        <Kpi id="tco" label={d.solution ? 'TCO (configured terms)' : `${d.term}-yr TCO`} value={dollars(c.tco)} />
         <div className="spacer" />
         <div className="findings-wrap">
           <button type="button" className="btn findings-btn" aria-expanded={findingsOpen} aria-haspopup="dialog" onClick={() => setFindingsOpen(!findingsOpen)} data-testid="findings-button">

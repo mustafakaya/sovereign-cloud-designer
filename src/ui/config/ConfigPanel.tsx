@@ -14,6 +14,8 @@ import { iconUrl } from '../icons';
 import { NumField, Segmented, SelectField, TextField, Toggle } from './fields';
 import { FieldHelp, FieldLabel } from './FieldHelp';
 import { SupportPill } from '../canvas/nodes';
+import { SolutionEditor } from './SolutionEditor';
+import { toSolution } from '../../domain/solution';
 
 const dollars = (n: number | null) => n === null ? 'Quote required' : '$' + Math.round(n).toLocaleString('en-US');
 
@@ -354,11 +356,15 @@ export const SECTIONS: { id: SectionId; title: string; scopes: FindingScope[]; b
 ];
 
 export function ConfigPanel() {
+  const design = useDesign((s) => s.design);
+  const patch = useDesign((s) => s.patch);
   const open = useUi((s) => s.openSections);
   const setOpen = useUi((s) => s.setOpenSections);
   const { issues } = useArchitecture();
+  if (design.solution) return <div className="config" data-testid="config-panel"><TextField k="project" label="Project name" /><SolutionEditor /></div>;
   return (
     <div className="config" data-testid="config-panel">
+      <button className="btn sm" onClick={() => patch({ solution: toSolution(design) })}>Enable multi-site / mixed workloads</button>
       <Accordion multiple collapsible openItems={open} onToggle={(_, d) => setOpen(d.openItems as SectionId[])}>
         {SECTIONS.map((s) => {
           const mine = issues.filter((f) => s.scopes.includes(f.scope));
@@ -372,7 +378,7 @@ export function ConfigPanel() {
                 {reviews > 0 && <span className="count warn" title={`${reviews} item(s) to review`}>{reviews}</span>}
               </AccordionHeader>
               <AccordionPanel>
-                <div className="sec-body">{s.body()}</div>
+                <div className="sec-body"><s.body /></div>
               </AccordionPanel>
             </AccordionItem>
           );

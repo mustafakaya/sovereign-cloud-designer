@@ -13,6 +13,7 @@ export interface Recommendation {
 
 /** Suggestions only. Nothing here asserts product support; unknown stays unknown. */
 export function recommend(d: Design, c: Calc): Recommendation[] {
+  if (d.solution) return [];
   const out: Recommendation[] = [];
   if (d.mode === 'Connected' && (d.dataResidency || d.operatorSovereignty || d.airGap) && d.connectivity !== 'Private path') {
     out.push({ id: 'private-path', scope: 'connectivity', text: 'Sovereignty requirements point to a private path (Azure Firewall explicit proxy + Arc gateway over ExpressRoute or VPN).', action: { label: 'Use private path', patch: { connectivity: 'Private path' } } });

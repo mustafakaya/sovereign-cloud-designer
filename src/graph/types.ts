@@ -20,6 +20,7 @@ export interface LayoutSpec {
 }
 
 export interface ArchNode {
+  requirementIds?: string[];
   id: string;
   render: RenderType;
   /** Semantic kind used by the inspector registry. */
@@ -46,6 +47,7 @@ export interface ArchNode {
 }
 
 export interface ArchEdge {
+  requirementIds?: string[];
   id: string;
   source: string;
   target: string;

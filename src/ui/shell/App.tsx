@@ -6,6 +6,8 @@ import { ConfigPanel } from '../config/ConfigPanel';
 import { Inspector } from '../inspector/Inspector';
 import { SummaryDialog } from './SummaryDialog';
 import { TopBar } from './TopBar';
+import { lazy, Suspense } from 'react';
+const ImportWorkspace = lazy(() => import('../import/ImportWorkspace').then((module) => ({ default: module.ImportWorkspace })));
 
 const theme: Theme = {
   ...webLightTheme,
@@ -55,6 +57,7 @@ export function App() {
       <TopBar />
       <Workspace />
       <SummaryDialog />
+      <Suspense fallback={<div role="status">Loading document workspace...</div>}><ImportWorkspace /></Suspense>
     </FluentProvider>
   );
 }
