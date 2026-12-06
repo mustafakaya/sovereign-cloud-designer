@@ -1,7 +1,7 @@
 import type { Design } from './design';
 import { catalog, servicesForDesign, statusIn } from './catalog/services';
 import { gpuSupport } from './catalog/gpus';
-import { qualifyOEM } from './catalog/oem';
+import { assessOEM } from './catalog/oem';
 import { connectivityById, regionByName } from './catalog/connectivity';
 import { calculate, type Calc } from './sizing';
 
@@ -86,9 +86,15 @@ export function findings(d: Design, c: Calc = calculate(d)): Finding[] {
     }
   }
 
-  const oem = qualifyOEM(d.oem, d.sku, d.catalogId);
-  if (oem.status === 'Incomplete') add('Review', 'oem', 'OEM exact SKU/catalog solution is not verified.');
-  else if (oem.status === 'Unverified') add('Review', 'oem', 'Catalog ID is user-entered; confirm the exact bill of materials in the official Azure Local catalog.');
+  const oem = assessOEM(d, { gpuModels: c.aiPlans?.map((a) => a.gpu) });
+  if (oem.qualification.status === 'Incomplete') add('Review', 'oem', 'OEM exact SKU/catalog solution is not verified.');
+  else if (oem.qualification.status !== 'Catalog matched') add('Review', 'oem', oem.qualification.message);
+  else {
+    add('Review', 'oem', 'Catalog entry matched; exact hardware, firmware, network, storage and release eligibility still require OEM confirmation.');
+    for (const check of oem.checks.filter((check) => check.status === 'Not listed' || check.status === 'Unknown'))
+      add('Review', 'oem', `${check.name}: ${check.status}. ${check.message}`);
+  }
+  if (oem.stale) add('Review', 'oem', `Catalog snapshot checked ${oem.checkedAt} is stale or has an invalid future timestamp. Recheck the official catalog.`);
 
   if (d.mode === 'Disconnected') {
     add('Review', 'connectivity', 'Disconnected control plane capacity is modeled separately as at least 3 reference management nodes; verify exact requirements.');

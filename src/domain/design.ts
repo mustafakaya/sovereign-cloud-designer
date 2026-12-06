@@ -136,6 +136,7 @@ export const legacyDesignSchema = z.object({
   oem: z.string(),
   sku: z.string(),
   catalogId: z.string(),
+  catalogConfigurationId: z.string().max(120).default(''),
   // commercial
   pricePath: z.enum(PRICE_PATHS),
   pricingMode: z.enum(PRICING_MODES),
@@ -283,6 +284,7 @@ export const initial: Design = {
   oem: 'Not selected',
   sku: '',
   catalogId: '',
+  catalogConfigurationId: '',
   pricePath: 'Microsoft purchase',
   pricingMode: 'Published rates',
   licenseRate: null,

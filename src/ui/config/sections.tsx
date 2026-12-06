@@ -1,11 +1,11 @@
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel } from '@fluentui/react-components';
-import { AI_SCENARIOS, MODEL_CATEGORIES, OEMS, PRICE_PATHS, REPLICATIONS, DR_STRATEGIES, TENANCIES, TOPOLOGIES, type Design } from '../../domain/design';
+import { AI_SCENARIOS, MODEL_CATEGORIES, PRICE_PATHS, REPLICATIONS, DR_STRATEGIES, TENANCIES, TOPOLOGIES, type Design } from '../../domain/design';
 import { CONNECTIVITY_IDS, CONNECTIVITY_SOURCE, NO_REGION, REGION_SOURCE, TRANSPORTS, connectivityById, regionByName, regions } from '../../domain/catalog/connectivity';
 import { catalog, serviceByLabel, statusIn, WORKLOAD_SERVICES, type Service } from '../../domain/catalog/services';
 import { MODEL_CATALOG_URL, MODEL_SOURCE, modelByName, modelsIn } from '../../domain/catalog/models';
 import { gpuOptions, gpuSupport } from '../../domain/catalog/gpus';
 import { PRICING_CHECKED, PRICING_MODES, PRICING_SOURCE } from '../../domain/pricing';
-import { OEM_CATALOG_URL, qualifyOEM } from '../../domain/catalog/oem';
+import { OemConfiguration } from './OemConfiguration';
 import type { Finding, FindingScope } from '../../domain/validation';
 import { useDesign } from '../../state/designStore';
 import { useUi, type SectionId } from '../../state/uiStore';
@@ -191,17 +191,7 @@ function InfrastructureSection() {
 }
 
 function OemSection() {
-  const { oem, sku, catalogId } = useConfig().design;
-  const q = qualifyOEM(oem, sku, catalogId);
-  return (
-    <>
-      <SelectField k="oem" label="OEM" options={OEMS} />
-      <TextField k="sku" label="Exact server model / SKU" />
-      <TextField k="catalogId" label="Azure Local catalog solution ID" />
-      <p className={`note qual ${q.status.toLowerCase()}`} data-testid="oem-status"><strong>{q.status}.</strong> {q.message}</p>
-      <a href={OEM_CATALOG_URL} target="_blank" rel="noreferrer">Open Azure Local catalog ↗</a>
-    </>
-  );
+  return <OemConfiguration />;
 }
 
 export function AiSection() {

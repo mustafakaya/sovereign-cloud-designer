@@ -151,11 +151,12 @@ test.describe('reactive architecture', () => {
     await open(page);
     await expect(node(page, 'g.physical')).toContainText('Reference node');
     await section(page, 'OEM');
-    await page.getByTestId('field-oem').selectOption('Dell');
+    await page.getByTestId('field-oem').selectOption('Dell Technologies');
+    await page.getByText('Manual model / catalog IDs', { exact: true }).click();
     await page.getByTestId('field-sku').fill('AX-760');
     await page.getByTestId('field-catalogId').fill('SOL-123');
-    await expect(node(page, 'g.physical')).toContainText('Dell AX-760');
-    await expect(page.getByTestId('oem-status')).toContainText('Unverified');
+    await expect(node(page, 'g.physical')).toContainText('Dell Technologies AX-760');
+    await expect(page.getByTestId('oem-status')).toContainText('Not found');
   });
 
   test('changing workload demand recalculates node counts on the canvas and KPIs', async ({ page }) => {

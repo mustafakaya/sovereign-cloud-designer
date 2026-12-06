@@ -1,7 +1,7 @@
-import { OEMS, REPLICATIONS, DR_STRATEGIES, TENANCIES, TOPOLOGIES } from '../../domain/design';
+import { REPLICATIONS, DR_STRATEGIES, TENANCIES, TOPOLOGIES } from '../../domain/design';
 import { benchmarks, modelByName, modelsIn } from '../../domain/catalog/models';
 import { gpuOptions, gpuSupport } from '../../domain/catalog/gpus';
-import { qualifyOEM } from '../../domain/catalog/oem';
+import { OemConfiguration } from '../config/OemConfiguration';
 import { CONNECTIVITY_IDS, NO_REGION, TRANSPORTS, connectivityById, regions } from '../../domain/catalog/connectivity';
 import { serviceByLabel, statusIn } from '../../domain/catalog/services';
 import type { FindingScope } from '../../domain/validation';
@@ -59,7 +59,6 @@ function Facts({ rows }: { rows: [string, React.ReactNode][] }) {
 
 function NodeConfig({ node }: { node: ArchNode }) {
   const { design: d, calc: c } = useArchitecture();
-  const q = qualifyOEM(d.oem, d.sku, d.catalogId);
   const spec = modelByName(d.model);
   const bench = benchmarks[d.model];
   if (d.solution) {
@@ -87,16 +86,13 @@ function NodeConfig({ node }: { node: ArchNode }) {
       return (
         <>
           <Section title="Configuration" testid="insp-config">
-            <SelectField k="oem" label="OEM" options={OEMS} />
-            <TextField k="sku" label="Server model / SKU" />
-            <TextField k="catalogId" label="Catalog solution ID" />
+            <OemConfiguration />
             {d.topology === 'Hyperconverged' && <Toggle k="externalStorage" label="External storage attached" />}
             <div className="grid2">
               <NumField k="cores" label="Physical cores" />
               <NumField k="nodeRam" label="Memory" unit="GB" />
               <NumField k="nodeRaw" label="Raw storage" unit="TB" />
             </div>
-            <p className={`note qual ${q.status.toLowerCase()}`}>{q.message}</p>
             {d.ai.length > 0 && <Facts rows={[['GPU configuration', c.gpuCount === null ? `${d.gpu} · quantity unverified` : `${d.gpu} × ${c.gpuCount} in ${c.gpuNodes} node(s) (${d.gpuPerNode}/node)`]]} />}
           </Section>
           <Section title="Sizing" testid="insp-sizing">

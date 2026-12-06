@@ -4,6 +4,8 @@ on:
   push:
     branches: [main, master]
   workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 1'
 
 permissions:
   contents: read
@@ -24,6 +26,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run catalog:refresh
       - run: npm test
       - run: npm run build -- --base=/sovereign-cloud-designer/
       - uses: actions/configure-pages@v5

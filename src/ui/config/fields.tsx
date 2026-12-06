@@ -52,7 +52,7 @@ export function NumField({ k, label, unit, hint }: { k: NumericKey; label: strin
   return <NumInput k={k} label={label} unit={unit} hint={hint} value={design[k]} nullable={k === 'licenseRate'} onValue={(v) => set(k, v as Design[NumericKey])} />;
 }
 
-export function TextField({ k, label, placeholder }: { k: 'project' | 'sku' | 'catalogId'; label: string; placeholder?: string }) {
+export function TextField({ k, label, placeholder }: { k: 'project' | 'sku' | 'catalogId' | 'catalogConfigurationId'; label: string; placeholder?: string }) {
   const { design, set } = useConfig();
   const id = useId();
   return (

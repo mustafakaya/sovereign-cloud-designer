@@ -32,6 +32,14 @@ describe('design schema and persistence', () => {
     expect(loadDesign(store)?.vm).toBe(77);
   });
 
+  it('preserves catalog configuration selection and defaults older designs without it', () => {
+    const store = memory();
+    saveDesign({ ...initial, catalogConfigurationId: 'configuration-1' }, store);
+    expect(loadDesign(store)?.catalogConfigurationId).toBe('configuration-1');
+    expect(sanitizeDesign({ oem: 'Dell', sku: 'AX-760', catalogId: 'legacy-id' })).toMatchObject({
+      oem: 'Dell', sku: 'AX-760', catalogId: 'legacy-id', catalogConfigurationId: '',
+    });
+  });
   it('migrates old illustrative rates without turning them into disconnected quotes', () => {
     const old = sanitizeDesign({ mode: 'Disconnected', licenseRate: 10 });
     expect(old.licenseRate).toBeNull();

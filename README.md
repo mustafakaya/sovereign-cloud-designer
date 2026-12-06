@@ -98,10 +98,26 @@ The hyperconverged external-storage toggle adds a supplemental SAN and fabric to
 - Product supportability that is not verified stays `Unknown` or `Requires validation`.
 - GPU quantities are only asserted for models with a published NVIDIA A10 benchmark: Phi-3.5-mini-instruct, Phi-4-mini-instruct, Phi-4-mini-reasoning, Mistral-7B-Instruct-v0.2 and gpt-oss-20b ([source](https://learn.microsoft.com/en-us/azure/azure-sovereign-clouds/private/foundry-local/reference-models)). Everything else leaves the GPU count unverified.
 - Runtime and GPU memory are loaded only for those five models. Parameter counts for other catalog entries are model-card sizes shown for orientation. Check the [Foundry Local catalog](https://aka.ms/FL_Models) for availability.
-- OEM qualification is never inferred from user input; the local catalog of verified SKUs is intentionally empty.
+- OEM/model/configuration IDs can match a dated official catalog snapshot. Matching is not hardware certification: exact components, firmware, topology and deployment eligibility require OEM confirmation.
 - Rack-aware, multi-rack and multi-tenancy rules are carried over from the previous version and are not re-verified against current product documentation.
 - Azure regions and outbound connectivity options come from Microsoft Learn ([system requirements](https://learn.microsoft.com/azure/azure-local/concepts/system-requirements-23h2#azure-requirements), [network considerations](https://learn.microsoft.com/azure/azure-local/plan/cloud-deployment-network-considerations), [multi-rack overview](https://learn.microsoft.com/azure/azure-local/multi-rack/multi-rack-overview)). The lists live in `src/domain/catalog/connectivity.ts`; re-check them against the documentation when releases change.
 - Pricing uses published USD host tiers or a manual quote, with editable cost assumptions. It is not an agreement-specific price quote.
+
+## OEM catalog selection
+
+In **OEM**, choose a manufacturer, search/select a catalog model, then select its hardware configuration. Solution and configuration IDs are filled automatically. The same controls are available in the component inspector and apply to the selected cluster in multi-site designs. Hardware sizing inputs are not overwritten.
+
+Results distinguish **Catalog matched**, **Not found** and **Incomplete** from individual capability results: **Listed**, **Not listed**, **Unknown** or **Not required**. A missing entry in a dated snapshot is not proof that hardware is unsupported. Manual model/ID entry remains available for existing or uncatalogued designs. Older saved designs load with no configuration selected; select one before relying on configuration-specific results.
+
+Checks use configuration-level topology, disconnected-operation and GPU-model metadata. They do not infer management-cluster eligibility from a generic disconnected-operation flag; missing explicit management-role metadata remains **Unknown**. Rack-aware/multi-rack eligibility and exact hardware/firmware/BOM approval remain engineering/OEM checks. Published cluster ranges are displayed, not used to silently change the requested sizing.
+
+The app searches a local, schema-validated snapshot and sends no design data to the catalog. The checked date and official model link are shown. Snapshots older than 14 days (or with invalid future timestamps) generate a warning.
+
+`npm run catalog:refresh` refreshes `src/domain/catalog/oem-catalog.json` using Node.js 22.6+ with TypeScript stripping. It retrieves active catalog models, validates complete pagination and configuration IDs, and saves only factual identifiers/names, qualification generation and capability metadata. It does not copy product descriptions, images or hardware specifications. The checked-in snapshot supports offline local builds.
+
+The GitHub Pages workflow refreshes the snapshot before tests/build on every deployment and every Monday at 06:00 UTC. Refreshed build snapshots are deployed without automatic repository commits. A refresh/schema/network failure fails the workflow explicitly and leaves the last deployed site unchanged; it is not treated as a successful validation.
+
+The refresh uses the public catalog website's own JSON search endpoint. This is not a verified, supported public API contract and may change; review access terms and maintain the adapter accordingly. No browser CORS workaround or separate API backend is required. A catalog match never certifies the complete design or its workloads.
 
 ## Import RFI/RFP: AI Solution Architect
 
