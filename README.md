@@ -44,6 +44,7 @@ Every step is pure and synchronous, so a change in the left panel, the inspector
 - Layers can be collapsed from their header; their relationships are re-routed to the layer header.
 - Component inspectors include a short About section explaining what the component is and its role, separately from supportability. The selected Azure region appears in the management-plane header and as an inspectable region card inside that layer; the connectivity layer only shows the outbound path.
 - In disconnected mode, the local management plane sits inside the sovereign datacenter. A hosting relationship shows the local control plane running on dedicated management nodes, sized separately from workload nodes; the three-node minimum remains a reference assumption requiring validation.
+- Defender for Cloud is shown only in connected diagrams. A retained Defender selection in a disconnected saved design still produces an unavailable-service finding, but no Defender component is drawn inside the local management plane.
 
 ### Why a deterministic layout instead of ELK
 

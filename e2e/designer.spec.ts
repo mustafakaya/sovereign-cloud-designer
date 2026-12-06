@@ -173,11 +173,13 @@ test.describe('reactive architecture', () => {
   test('connected and disconnected modes show different management planes and keep Azure services out of the datacenter', async ({ page }) => {
     await open(page, SAMPLE);
     await expect(node(page, 'svc.azure-arc')).toBeVisible();
+    await expect(node(page, 'svc.defender-for-cloud')).toBeVisible();
     await expect(node(page, 'ctrl.identity')).toHaveCount(0);
     await page.getByTestId('mode-Disconnected').click();
     await expect(node(page, 'ctrl.identity')).toBeVisible();
     await expect(node(page, 'ctrl.mgmt')).toBeVisible();
     await expect(node(page, 'svc.azure-arc')).toHaveCount(0);
+    await expect(node(page, 'svc.defender-for-cloud')).toHaveCount(0);
     const dc = (await node(page, 'site.primary').boundingBox())!;
     const control = (await node(page, 'g.control').boundingBox())!;
     expect(control.x).toBeGreaterThan(dc.x);
@@ -428,6 +430,7 @@ test.describe('engineering functionality is preserved', () => {
     await open(page, { ...SAMPLE, mode: 'Disconnected', services: ['Azure Monitor', 'Defender for Cloud'] });
     await page.getByTestId('findings-button').click();
     const pop = page.getByTestId('findings-popover');
+    await expect(node(page, 'svc.defender-for-cloud')).toHaveCount(0);
     await expect(pop).toContainText('Azure Monitor is not available for disconnected operations');
     await expect(pop).toContainText('Defender for Cloud is not available in disconnected mode');
   });

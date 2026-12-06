@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { initial, sampleDesign, type Design } from '../../src/domain/design';
 import { calculate } from '../../src/domain/sizing';
+import { toSolution } from '../../src/domain/solution';
 import { buildGraph } from '../../src/graph/build';
 import { layoutGraph } from '../../src/graph/layout';
 import { SCENARIOS, computeView, scenarioAvailability } from '../../src/graph/scenarios';
@@ -114,6 +115,17 @@ describe('graph generation is reactive to the design', () => {
   it('shows unavailable Azure services in disconnected mode as not available instead of hiding them', () => {
     const graph = g({ mode: 'Disconnected', services: ['Azure Monitor'] });
     expect(graph.nodes.find((n) => n.id === 'svc.azure-monitor')?.support).toBe('Not available');
+  });
+
+  it('excludes Defender for Cloud from disconnected diagrams but retains connected security posture', () => {
+    const design = { ...initial, mode: 'Disconnected' as const, services: ['Defender for Cloud'] };
+    for (const graph of [buildGraph(design), buildGraph({ ...design, solution: toSolution(design) })]) {
+      expect(graph.nodes.some((n) => n.meta?.service === 'Defender for Cloud')).toBe(false);
+      expect(graph.edges.some((e) => e.source.includes('defender-for-cloud') || e.target.includes('defender-for-cloud'))).toBe(false);
+    }
+    const connected = g({ services: ['Defender for Cloud'] });
+    expect(ids(connected).has('svc.defender-for-cloud')).toBe(true);
+    expect(edge(connected, 'svc.defender-for-cloud', 'plat.instance')?.label).toBe('Security posture');
   });
 
   it('keeps unknown model support unknown', () => {

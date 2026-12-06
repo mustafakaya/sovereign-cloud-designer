@@ -120,8 +120,9 @@ export function controlPlane({ d, c, b }: Ctx) {
       support: 'Requires validation',
       supportNote: 'Disconnected control plane capacity is a reference assumption; verify exact requirements.',
     });
-    // Azure services selected but unavailable in this mode stay visible so the conflict is explicit.
+    // Other selected Azure services stay visible so conflicts remain explicit.
     for (const label of d.services) {
+      if (label === 'Defender for Cloud') continue;
       const svc = serviceByLabel(label);
       if (!svc || svc.placement !== 'azure' || svc.label === 'Azure Policy' || svc.label === 'Azure Arc') continue;
       const status = statusIn(svc, mode);
