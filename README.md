@@ -102,24 +102,57 @@ The hyperconverged external-storage toggle adds a supplemental SAN and fabric to
 
 ## Import RFI/RFP: AI Solution Architect
 
-Use **Import RFI/RFP** for the six-step document-to-design workflow. The existing **Import design** action still opens saved JSON designs.
+**Disabled by default and hidden from the menu.** The implementation is retained for later evaluation. Regular **Import design** JSON and manual design functionality remain available. To re-enable explicitly, set `VITE_ENABLE_RFP_IMPORT=true` in the frontend environment and restart/rebuild Vite. RFI/RFP browser tests run only with that flag enabled; the default browser suite verifies the entry is hidden.
 
-The current release uses **local, deterministic rules**, not a runtime language model. No customer content is sent to an AI service, and IDE Copilot models are not application APIs. The `src/ai/provider.ts` contract defines future enterprise provider methods and runtime response schemas, but no remote provider is enabled.
+Use **Import RFI/RFP** to extract documents and generate an **unsized conceptual architecture** with an approved language-model backend. This is general-purpose: application modernization, ERP/CRM, integration, analytics, infrastructure, edge/IoT, AI and mixed projects are supported by the proposal contract. Projects are not automatically forced into sovereign cloud, Azure Local or GPU infrastructure. The existing **Import design** action also opens saved proposal JSON.
 
-### Review and generation
+Local document extraction requires no model. **AI generation requires the separately configured backend below**; a static GitHub Pages deployment alone cannot generate with a language model. There is no keyword-based fallback presented as AI, and IDE Copilot models are not application APIs. MCP is not required.
+
+### Document-to-architecture generation
 
 1. Select PDF, DOCX, XLSX, or UTF-8 TXT documents.
 2. Read extraction coverage and warnings. Review original documents for drawings, scanned pages, complex tables, tracked changes, and other content the parser cannot interpret reliably.
-3. Review statements by category. Exact duplicates retain all file references; ambiguous or unmapped statements remain visible. Accept/reject requirements, edit values and priority, and answer clarifications.
-4. Configure named sites, cluster profiles and VM/Kubernetes/AI groups. Select mapping destinations in the requirements review, then inspect and approve the proposed changes.
-5. Individually confirm sizing inputs and proposed engineering assumptions. Missing confirmation allows an unsized structural preview, not a secretly defaulted numeric design.
-6. Generate into the same sizing, findings, contributors, layout, routing and canvas used by manual designs. Inspect validation, attach requirement-scoped reviewer evidence, and export.
+3. In **step 2: AI architecture & analysis**, enter the backend access token, check the configured model/destination, optionally add instructions, and explicitly authorize processing of the extracted text. This token is not the model API key.
+4. Choose **Generate architecture proposal**. The model proposes project name/context, objectives, source-linked requirements, use cases, constraints, components, directed connections, protocol/security/data-flow details, design rationale/alternatives, assumptions, questions, risks and delivery phases. Only AI use cases have model/retrieval/evaluation/safeguard details.
+5. Inspect the connected diagram and select components/connections for details. Review **Document**, **Proposed** and **Unknown** classifications and source citations. Source IDs, references and connectivity are checked mechanically; semantic correctness and completeness still require human review. Review flags are not compliance certification.
+6. Add review instructions and authorize a new request to **Refine architecture proposal**. A failed, cancelled or invalid response leaves the existing proposal unchanged. Each valid revision resets review status.
+7. **Open generated architecture** for the full workspace. Export proposal JSON, XLSX, SVG or a printable report/browser Save as PDF. Proposal JSON reopens through **Import design**, with review status reset.
+
+Capacity numbers are not a prerequisite for a conceptual design. Proposals are deliberately **not sized**: they retain explicit numeric requirements and list missing inputs instead of inventing server/GPU quantities, prices or benchmarks. They are separate from the saved infrastructure design and do not silently overwrite it or automatically convert arbitrary application architectures into Azure Local deployments.
+
+### Configure the AI backend
+
+The backend uses Node.js 22.9+ (Node.js 22 LTS is recommended), native HTTP/fetch and server-only credentials. It supports Azure OpenAI deployment chat completions (`2024-10-21`) and OpenAI-compatible `/v1/chat/completions` endpoints. Choose a deployment that supports JSON-object output and a sufficiently large context/output budget; not every Foundry model endpoint is protocol-compatible.
+
+1. Copy `.env.architect.example` to `.env.architect` (ignored by Git).
+2. Set `ARCHITECT_PROVIDER`, `ARCHITECT_ENDPOINT`, `ARCHITECT_MODEL` and `ARCHITECT_MODEL_KEY` to an approved endpoint, deployment/model and credential. Azure uses the resource root; OpenAI-compatible endpoints use the API base including `/v1`.
+3. Generate a random backend access token of at least 32 characters and put it in `ARCHITECT_API_TOKEN`. For example: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Never put model keys or this token in `VITE_*` variables.
+4. Run `npm run dev:api` in one terminal and `npm run dev` in another. Vite proxies `/api/architect` to `127.0.0.1:8787`. Enter the backend token in the document workspace. It stays in component memory, not browser storage or exports.
+
+`npm run build:api` builds the Node server; `npm run start:api` loads `.env.architect` and starts it. No model connection is bundled or activated by default. Configuration errors stop startup or are shown explicitly; documents are not sent just because a backend connection is checked.
+
+Defaults are loopback-only binding, explicit allowed browser origins, bearer authentication, one active generation, 20 generations/hour per server process, a 150-second timeout, 2 MiB request/response budgets and 180,000 input characters including refinement context. Oversized input is rejected without silent truncation. The server validates graph/source references before returning output and follows no model-endpoint redirects. Cancellation aborts the upstream request; it cannot guarantee the provider stops billing or processing immediately.
+
+For hosted use, run the API behind a managed HTTPS reverse proxy and set `VITE_ARCHITECT_API_URL` at frontend build time to the approved API base ending `/api/architect`, with `ARCHITECT_ORIGINS` set to exact frontend origins. Public static hosting is not an authenticated document service. The included bearer-token server is a **single-user/local integration**, not enterprise multi-user authorization: add enterprise identity, tenant/document authorization, managed secrets/identity, distributed quotas, operational monitoring and reviewed retention controls before organizational deployment. CORS is not authentication. Never expose the loopback server directly to the internet.
+
+### Optional detailed infrastructure sizing
+
+Steps 3-6 retain the separate local rules-based Azure Local sizing workflow: review and accept extracted statements, configure named sites and VM/Kubernetes/AI groups, select mapping destinations, approve each input/assumption, then generate the shared infrastructure canvas and compliance/export results. This does not substitute for AI proposal generation.
 
 Local rules do not provide general semantic interpretation. Extracted statements and suggested mappings require human review. Confidence describes rule/extraction certainty, not product support or compliance. Unavailable services remain findings; drawing a multi-active-site topology does not establish Azure Local replication or failover support.
 
 ### Multi-site and mixed workloads
 
-**Enable multi-site / mixed workloads** in the manual configuration panel uses the same extended model as imported designs. Each workload belongs to one named cluster profile within a site. Profiles can contain heterogeneous VM groups, Kubernetes CPU/RAM/persistent-storage groups, and independent AI serving groups.
+**Switch to multi-site planning** (top of the design panel) is optional. Use it when you need several sites, each with its own workloads and hardware. Your current inputs become the first site, and the switch cannot be reversed for that design (use Reset to start over).
+
+In multi-site mode the panel keeps the same sections, inputs, units and help as single-site mode, plus a **Site being edited** selector at the top. Every section applies to the selected site only:
+
+- **Workloads** shows the familiar VM inputs (VMs, vCPU / VM, RAM / VM, Disk / VM, growth, vCPU : core) and Kubernetes (vCPU, RAM, persistent storage). Workloads are sized at that site only and are never copied to another site.
+- **Different VM or Kubernetes profiles** are an optional advanced setting, for example database versus application VMs. Their demand is summed.
+- **Manage sites** holds Add site, Remove site, site name and role. A new site copies the selected site's sovereignty, connectivity, infrastructure and commercial settings but starts with no workloads and no recovery allocation. Multiple clusters per site are an advanced setting there.
+- **BCDR** configures recovery per source site: the target site, recovery capacity (% of the source site's demand), replication, RPO, RTO and bandwidth. Recovery is added on top of the target site's own workloads, so the same workloads must not also be entered at the recovery site.
+
+Under the hood each site holds clusters with VM, Kubernetes and independent AI serving groups, and sizing uses the same engine as single-site designs.
 
 CPU demand applies each group's growth and vCPU-to-core ratio; memory and storage sum without averaging VM profiles. Kubernetes persistent storage is in GB. Hyperconverged/disaggregated demand exceeding one cluster is distributed across estimated clusters, with failure reserves applied per cluster; the node distribution is included in summaries and spreadsheets. Rack totals cover workload nodes, not management/GPU-pool rack placement. Rack-aware and prescriptive multi-rack rules still require engineering validation. Cluster layer headers collapse independently across sites.
 
@@ -129,10 +162,12 @@ AI groups use independent dedicated GPU server pools. Published A10 references r
 
 ### Privacy and persistence
 
-- Uploaded documents, extracted sources, requirements, evidence and imported designs remain in memory. All subsequent inspector/configuration edits in the imported workspace also bypass browser persistence.
+- Extraction and rules-based review are local. AI generation sends the explicitly consented extracted text, filenames, warnings, instructions and previous proposal (when refining) through the configured backend to its model provider. Verify the destination, authorization and provider retention policies before sending customer information. Raw document binaries are not sent to the model.
+- The frontend and included backend do not persist document/proposal content or log prompts, credentials or upstream response bodies. This does not establish a model provider's retention policy. Uploaded documents, extracted sources, requirements, evidence and imported designs stay in application memory; imported inspector/configuration edits bypass browser persistence.
 - The previous saved manual design is retained. **Restore manual** returns to it without saving import content.
 - Refreshing loses an imported session. Export deliberately if it must be retained. Solution JSON and review JSON can contain confidential excerpts; raw document binaries are not included.
 - Reopen exported packages through **Import design**. Extended/imported designs reopen memory-only. Source requirements are restored; saved evidence must be reviewed again and sizing/mapping confirmations must be renewed.
+- General architecture proposals use a separate `architecture-proposal` JSON package with source blocks and model/generation metadata. Reopening or regenerating resets the local review flag. No access tokens or model credentials are exported.
 - JSON reopening is limited to 25 MiB. A large document set can produce an export above this limit: it remains downloadable but cannot be reopened here. Re-import the original documents in smaller sets; do not split a solution JSON file manually.
 - Clearing the session terminates processing and releases application references. It is not a promise of forensic memory erasure, protection from browser extensions, or shared-device confidentiality.
 
@@ -158,11 +193,11 @@ Exports include:
 - A printable HTML solution report with requirements, architecture, infrastructure/GPU sizing, sovereignty findings, evidence, assumptions and open questions. Choose **Print / Save as PDF** in the report window; this is browser printing, not a direct PDF-generation service.
 - Unsized review/source JSON before architecture generation.
 
-### Future secure backend
+### Remaining limitations
 
-Live Azure OpenAI/Foundry or another approved model provider, remote OCR, live catalog verification and multi-user enterprise document access require separate deployments. Before connecting any backend, require approved endpoint/model configuration, explicit content/destination consent, enterprise identity, server-side authorization/document isolation, server-held secrets or managed identity, retention/logging controls, quotas and cancellation. CORS is not authorization. Never place provider secrets or document content in frontend configuration, logs or browser storage.
+OCR, visual interpretation of embedded diagrams, live catalog verification, automatic capacity mapping from arbitrary proposals and multi-user enterprise document access remain outside this release. The model is not given web/MCP tools; product facts are not automatically checked against current documentation. Prompt instructions and runtime schemas reduce, but do not eliminate, hallucinations or document prompt-injection risks. Review the original sources and every proposed decision.
 
-Run `npm test`, `npm run build`, and `npm run e2e` to cover the existing manual workflow plus parser fixtures, mapping boundaries, multi-site allocation, memory-only state, evidence gating, and browser import/export. Browser tests generate synthetic PDF/DOCX/XLSX/TXT documents; no real customer documents are used.
+Run `npm test`, `npm run build`, `npm run build:api`, and `npm run e2e`. Tests cover the manual workflow, synthetic parsers, mappings, sizing, memory-only state, evidence, generic proposal validation, authenticated HTTP/model boundaries, and browser generation/refinement with a mocked backend. Mocked tests do not establish live model quality; verify with an approved deployment and explicit document-processing consent. No real customer documents are committed as fixtures.
 
 ## Reference experience
 

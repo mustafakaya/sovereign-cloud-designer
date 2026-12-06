@@ -8,6 +8,9 @@ import { SummaryDialog } from './SummaryDialog';
 import { TopBar } from './TopBar';
 import { lazy, Suspense } from 'react';
 const ImportWorkspace = lazy(() => import('../import/ImportWorkspace').then((module) => ({ default: module.ImportWorkspace })));
+const ProposalArchitecture = lazy(() => import('../import/ProposalArchitecture').then((module) => ({ default: module.ProposalArchitecture })));
+import { useImport } from '../../state/importStore';
+import { RFP_IMPORT_ENABLED } from '../../features';
 
 const theme: Theme = {
   ...webLightTheme,
@@ -24,7 +27,9 @@ function Workspace() {
   const setLeftOpen = useUi((s) => s.setLeftOpen);
   const inspectorOpen = useUi((s) => s.inspectorOpen);
   const { selection } = useArchitecture();
+  const proposalVisible = useImport((s) => s.proposalVisible && !!s.proposal);
   const showInspector = !!selection && inspectorOpen;
+  if (RFP_IMPORT_ENABLED && proposalVisible) return <main className="proposal-full-workspace"><Suspense fallback={<p role="status">Loading proposal diagram...</p>}><ProposalArchitecture /></Suspense></main>;
   return (
     <div className={`workspace${leftOpen ? '' : ' left-closed'}${showInspector ? ' with-inspector' : ''}`}>
       {leftOpen && (
@@ -57,7 +62,7 @@ export function App() {
       <TopBar />
       <Workspace />
       <SummaryDialog />
-      <Suspense fallback={<div role="status">Loading document workspace...</div>}><ImportWorkspace /></Suspense>
+      {RFP_IMPORT_ENABLED && <Suspense fallback={<div role="status">Loading document workspace...</div>}><ImportWorkspace /></Suspense>}
     </FluentProvider>
   );
 }

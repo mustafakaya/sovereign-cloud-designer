@@ -26,7 +26,7 @@ const explanations: Record<keyof Design, string> = {
   vcpu: 'Virtual CPUs assigned to each VM. Start from application requirements or measured usage. Total VM vCPU demand is VM count multiplied by this value, then adjusted for growth and the vCPU-to-core ratio.',
   ram: 'Memory assigned to each VM, in GB. Use workload requirements and measurements. VM memory demand is multiplied by VM count and the growth factor.',
   disk: 'Planned disk capacity per VM, in GB. VM count and growth convert this to usable storage demand. Protection overhead and storage headroom are applied separately.',
-  k8s: 'Include Kubernetes CPU and memory demand in infrastructure sizing. This does not separately size worker nodes or Kubernetes persistent storage.',
+  k8s: 'Include Kubernetes CPU and memory demand in infrastructure sizing. Single-site mode does not separately size worker nodes or Kubernetes persistent storage; in multi-site mode each Kubernetes profile has an explicit persistent-storage (GB) input that is added to storage demand.',
   k8sCpu: 'Total vCPU demand for Kubernetes, not a per-pod value. Use a workload inventory and load tests. Growth and the same vCPU-to-core ratio are applied when calculating physical CPU demand.',
   k8sRam: 'Total Kubernetes memory demand in GB. Use workload requests and measured peak usage. The growth factor also applies to this demand.',
   growth: 'Expected increase in workload demand over the planning period. A value of 20% multiplies VM CPU, memory, disk and included Kubernetes CPU/memory demand by 1.2.',

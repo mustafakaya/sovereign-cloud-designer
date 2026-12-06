@@ -28,9 +28,9 @@ button, input, select { font: inherit; }
 .import-surface { width: min(1200px, 96vw) !important; max-width: 1200px !important; max-height: 94vh; }
 .import-surface h2 { font-size: 19px; color: var(--azure-dark); }
 .import-surface h3 { font-size: 15px; }
-.import-surface label, .solution-editor label { display: grid; gap: 4px; font-size: 12px; margin: 6px 0; }
-.import-surface input, .import-surface select, .import-surface textarea, .solution-editor input, .solution-editor select { min-width: 0; border: 1px solid #b9cbdc; border-radius: 5px; padding: 6px; background: white; color: var(--ink); }
-.import-surface input[type="checkbox"], .solution-editor input[type="checkbox"] { width: 16px; height: 16px; }
+.import-surface label { display: grid; gap: 4px; font-size: 12px; margin: 6px 0; }
+.import-surface input, .import-surface select, .import-surface textarea { min-width: 0; border: 1px solid #b9cbdc; border-radius: 5px; padding: 6px; background: white; color: var(--ink); }
+.import-surface input[type="checkbox"] { width: 16px; height: 16px; }
 .import-surface textarea { width: 100%; min-height: 65px; resize: vertical; }
 .import-header { border-bottom: 1px solid var(--line); padding-bottom: 12px; }
 .import-badge { font-size: 12px; background: var(--purple-soft); color: var(--purple); border-radius: 8px; padding: 5px 8px; display: inline-block; }
@@ -42,15 +42,27 @@ button, input, select { font: inherit; }
 .import-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 6px 12px; }
 .import-error { background: #fdecef; color: #96243a; padding: 12px; border-radius: 8px; overflow-wrap: anywhere; }
 .import-surface pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 inherit; max-height: 250px; overflow: auto; }
-.import-surface details, .solution-editor details { padding: 10px 4px; border-bottom: 1px solid var(--line); }
-.import-surface summary, .solution-editor summary { cursor: pointer; font-weight: 600; color: var(--azure-dark); }
+.import-surface details { padding: 10px 4px; border-bottom: 1px solid var(--line); }
+.import-surface summary { cursor: pointer; font-weight: 600; color: var(--azure-dark); }
 .import-mapping { display: flex; gap: 8px; margin: 6px 0; flex-wrap: wrap; }
 .import-table { overflow: auto; }
 .import-table table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .import-table th, .import-table td { min-width: 120px; max-width: 330px; overflow-wrap: anywhere; text-align: left; vertical-align: top; border: 1px solid var(--line); padding: 8px; }
 .import-surface .import-approval { display: flex; align-items: center; gap: 8px; }
-.solution-editor { padding: 10px; }
-.solution-editor fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 10px 0; }
+.solution-editor { display: grid; gap: 10px; }
+.solution-editor .site-select select { font-weight: 600; }
+.solution-editor details.site-management, .solution-editor details.advanced { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fbfdff; }
+.solution-editor details.advanced { border: 0; border-top: 1px dashed var(--line); border-radius: 0; padding: 8px 0 0; margin-top: 4px; background: none; }
+.solution-editor details > summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--azure-dark); }
+.site-management-body { display: grid; gap: 10px; padding-top: 10px; }
+.site-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.solution-editor details.advanced .btn { margin-top: 6px; }
+.sec-body fieldset.profile { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px 10px; margin: 0; display: grid; gap: 10px; }
+.sec-body fieldset.profile.single { border: 0; padding: 0; }
+.multisite-entry { display: grid; gap: 4px; justify-items: start; padding-bottom: 8px; }
+.config > .field, .config > .multisite-entry { margin: 10px 12px 0; }
+.config .solution-editor { padding-top: 10px; }
+.config .solution-editor > :not(.fui-Accordion) { margin-left: 12px; margin-right: 12px; }
 .import-footer { justify-content: flex-end; border-top: 1px solid var(--line); padding-top: 12px; }
 
 .app-root { height: 100vh; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--ink); }
@@ -293,3 +305,18 @@ dl.facts .fact { display: contents; }
   .topbar, .left, .inspector, .canvas-tools, .legend { display: none !important; }
   .app-root { height: auto; overflow: visible; }
 }
+.proposal-full-workspace { flex: 1; min-height: 0; overflow: auto; padding: 20px; background: #f3f6f9; }
+.proposal-architecture { color: #172b3a; max-width: 1800px; margin: 0 auto; }
+.proposal-architecture details { margin: 14px 0; padding: 12px; border: 1px solid #d5dee6; border-radius: 6px; background: #fff; }
+.proposal-architecture summary { cursor: pointer; font-weight: 600; }
+.proposal-architecture pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.proposal-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.proposal-heading h2 { margin-top: 0; }
+.proposal-diagram { height: 600px; min-height: 400px; margin: 16px 0; border: 1px solid #c2d2df; border-radius: 8px; background: #f3f6f9; }
+.proposal-architecture.compact .proposal-diagram { height: 460px; }
+.proposal-node-type { display: block; margin: 8px 0; font-size: 12px; color: #526578; }
+.ai-proposal-workspace { border: 2px solid #0f6cbd; border-radius: 8px; padding: 16px; margin: 16px 0; background: #f7fbff; }
+.ai-proposal-workspace label { display: block; margin: 12px 0; }
+.ai-proposal-workspace textarea { display: block; width: 100%; min-height: 90px; box-sizing: border-box; }
+.ai-proposal-workspace input[type="password"] { display: block; width: 100%; max-width: 540px; box-sizing: border-box; }
+.proposal-consent { line-height: 1.5; }

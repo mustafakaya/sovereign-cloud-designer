@@ -4,6 +4,8 @@ import ExcelJS from 'exceljs';
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 
+test.skip(process.env.VITE_ENABLE_RFP_IMPORT !== 'true', 'RFI/RFP import is disabled by default.');
+
 function pdf(text: string) {
   const content = `BT /F1 12 Tf 40 760 Td (${text.replace(/[()\\]/g, '\\$&')}) Tj ET`;
   const objects = [
@@ -70,15 +72,13 @@ for (const mode of ['Connected', 'Disconnected'] as const) test(`${mode}: review
   ]);
   await expect(dialog.getByText('1 statements retained.', { exact: false })).toBeVisible();
   await dialog.getByRole('button', { name: '4. Architecture generation' }).click();
-  await dialog.getByRole('button', { name: 'Add VM group', exact: true }).click();
-  if (mode === 'Disconnected') {
-    await dialog.locator('summary').filter({ hasText: /^Connectivity$/ }).click();
-    await dialog.getByRole('combobox', { name: 'mode', exact: true }).selectOption('Disconnected');
-  }
+  await dialog.getByTestId('section-workloads').click();
+  await dialog.getByRole('button', { name: 'Add virtual machines', exact: true }).click();
+  if (mode === 'Disconnected') await dialog.getByRole('radio', { name: 'Disconnected', exact: true }).click();
   await dialog.getByRole('button', { name: '3. Requirements review' }).click();
   await dialog.getByRole('combobox', { name: 'Review', exact: true }).selectOption('Accepted');
-  await dialog.getByRole('combobox', { name: 'Destination cluster', exact: true }).selectOption('cluster-1');
-  await dialog.getByRole('combobox', { name: 'Workload group', exact: true }).selectOption({ label: 'VM group' });
+  await dialog.getByRole('combobox', { name: 'Destination site', exact: true }).selectOption('cluster-1');
+  await dialog.getByRole('combobox', { name: 'Workload group', exact: true }).selectOption({ label: 'Virtual machines' });
   await dialog.getByRole('button', { name: '4. Architecture generation' }).click();
   await dialog.getByLabel('Approve this mapping preview;', { exact: false }).check();
   await dialog.getByText(/Confirm values and engineering assumptions/).click();

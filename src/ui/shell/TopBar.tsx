@@ -9,6 +9,11 @@ import { useImport } from '../../state/importStore';
 import { requirementsSchema, evidenceSchema } from '../../domain/requirements/contracts';
 import { documentSchema } from '../../documents/contracts';
 import { iconUrl } from '../icons';
+import { analyzeDocuments } from '../../domain/requirements/analyze';
+import { architectureResponseSchema, validateArchitectureProposal } from '../../ai/architecture';
+import { proposalPackage } from '../../exports/proposal';
+import { download } from '../../exports/solution';
+import { RFP_IMPORT_ENABLED } from '../../features';
 
 const SHORT: Record<string, string> = { overview: 'Overview', ai: 'AI', tenancy: 'Tenancy', infrastructure: 'Infra', security: 'Security', dr: 'DR' };
 const dollars = (n: number | null) => n === null ? 'Quote required' : '$' + Math.round(n).toLocaleString('en-US');
@@ -45,6 +50,8 @@ export function TopBar() {
   const transient = useDesign((s) => s.transient);
   const leaveImport = useDesign((s) => s.leaveImport);
   const setImportOpen = useImport((s) => s.setOpen);
+  const proposal = useImport((s) => s.proposal);
+  const proposalVisible = useImport((s) => s.proposalVisible);
   const [findingsOpen, setFindingsOpen] = useState(false);
   const counts = countByLevel(issues);
 
@@ -53,6 +60,20 @@ export function TopBar() {
     try {
       if (file.size > 25 * 1024 ** 2) throw new Error('JSON reopening is limited to 25 MiB. Re-import the original documents in smaller sets; do not split a solution JSON file.');
       const raw = JSON.parse(await file.text());
+      if (!RFP_IMPORT_ENABLED && (raw?.kind === 'architecture-proposal' || (raw?.requirements && !raw?.design)))
+        throw new Error('The RFI/RFP workspace is currently disabled. Regular design JSON imports remain available.');
+      if (raw?.kind === 'architecture-proposal') {
+        const documents = documentSchema.array().max(20).parse(raw.documents);
+        const result = architectureResponseSchema.parse({ proposal: raw.proposal, warnings: raw.warnings, model: raw.model, generatedAt: raw.generatedAt });
+        validateArchitectureProposal(result.proposal, documents);
+        const requirements = analyzeDocuments(documents);
+        if (transient) leaveImport();
+        useImport.getState().load(documents, requirements);
+        useImport.getState().setProposal(result);
+        useImport.getState().setProposalVisible(true);
+        setImportOpen(false);
+        return;
+      }
       const proposal = raw?.memoryOnly || raw?.design?.solution || raw?.solution ? designSchema.parse(raw?.design ?? raw) : null;
       const review = raw?.requirements ? {
         requirements: requirementsSchema.parse(raw.requirements),
@@ -63,7 +84,7 @@ export function TopBar() {
         if (transient && !proposal) leaveImport();
         useImport.getState().load(review.documents, review.requirements);
         for (const evidence of review.evidence) useImport.getState().addEvidence({ ...evidence, reviewed: false });
-        setImportOpen(true);
+        if (RFP_IMPORT_ENABLED) setImportOpen(true);
       } else useImport.getState().clear();
       if (proposal) {
         beginImport(proposal);
@@ -74,6 +95,19 @@ export function TopBar() {
       alert(`That file is not a valid design export. ${error instanceof Error ? error.message : ''}`);
     }
   };
+
+  if (RFP_IMPORT_ENABLED && proposalVisible && proposal) return <header className="topbar">
+    <div className="topbar-row">
+      <div className="brand"><img src={iconUrl('azure-local.svg')} alt="" width={28} height={28} /><div><h1>Architecture proposal</h1><small data-testid="project-name">{proposal.proposal.project.name}</small></div></div>
+      <span className="import-badge">Memory only / AI-generated / Not sized</span><div className="spacer" />
+      <div className="actions">
+        <button className="btn" onClick={() => setImportOpen(true)}>Import RFI/RFP</button>
+        <button className="btn" onClick={() => useImport.getState().setProposalVisible(false)}>Return to infrastructure sizing</button>
+        <button className="btn" onClick={() => download(JSON.stringify(proposalPackage(proposal, useImport.getState().documents, useImport.getState().proposalReviewed), null, 2), 'application/json', 'architecture-proposal.json')}>Export proposal JSON</button>
+        <label className="btn file">Import design<input type="file" accept="application/json,.json" onChange={(e) => { void onImport(e.target.files?.[0]); e.target.value = ''; }} /></label>
+      </div>
+    </div>
+  </header>;
 
   return (
     <header className="topbar">
@@ -105,7 +139,8 @@ export function TopBar() {
           </div>
         </nav>
         <div className="actions">
-          <button type="button" className="btn ai-entry" onClick={() => setImportOpen(true)}>Import RFI/RFP</button>
+          {RFP_IMPORT_ENABLED && <button type="button" className="btn ai-entry" onClick={() => setImportOpen(true)}>Import RFI/RFP</button>}
+          {RFP_IMPORT_ENABLED && proposal && <button className="btn" onClick={() => useImport.getState().setProposalVisible(true)}>View generated proposal</button>}
           {transient && <button className="btn" onClick={() => { if (confirm('Leave the unsaved imported workspace and restore your manual design?')) leaveImport(); }}>Unsaved import · Restore manual</button>}
           <button type="button" className="btn" onClick={() => replace(sampleDesign)} data-testid="load-sample">Sample</button>
           <button type="button" className="btn primary" onClick={() => setSummaryOpen(true)} data-testid="open-summary">Summary</button>

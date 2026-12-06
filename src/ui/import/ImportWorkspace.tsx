@@ -11,7 +11,9 @@ import { useImport } from '../../state/importStore';
 import { useDesign } from '../../state/designStore';
 import { useArchitecture } from '../../state/useArchitecture';
 import { SolutionEditor } from '../config/SolutionEditor';
+import { clusterLabel } from '../config/SiteSections';
 import { diagramSvg, download, exportWorkbook, reportHtml, solutionPackage } from '../../exports/solution';
+import { AIProposalWorkspace } from './AIProposalWorkspace';
 
 const STEPS = ['Upload documents', 'Requirements analysis', 'Requirements review', 'Architecture generation', 'Validation & compliance', 'Export solution'];
 
@@ -26,6 +28,7 @@ export function ImportWorkspace() {
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
   const [draft, setDraft] = useState(emptySolution);
   const [base, setBase] = useState<Design>(initial);
   const [approvals, setApprovals] = useState<Record<string, string>>({});
@@ -44,11 +47,11 @@ export function ImportWorkspace() {
     setEvidenceDescription(''); setEvidenceUrl(''); setAttestation(false);
   }, [session.revision]);
   useEffect(() => {
-    if (!transient) return;
+    if (!transient && !session.documents.length && !session.proposal) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [transient]);
+  }, [transient, session.documents.length, session.proposal]);
   const previewResult = useMemo(() => {
     try { return { preview: previewMapping(base, session.requirements, draft), error: '' }; }
     catch (e) { return { preview: null, error: e instanceof Error ? e.message : 'Mapping validation failed.' }; }
@@ -102,27 +105,31 @@ export function ImportWorkspace() {
     if (transient) leaveImport();
     session.clear(); setDraft(emptySolution()); setApprovals({}); setGenerated(''); setStep(0); setError('');
   };
-  return <Dialog open={session.open} onOpenChange={(_, data) => { if (!busy) session.setOpen(data.open); }}>
+  return <Dialog open={session.open} onOpenChange={(_, data) => { if (!busy && !aiBusy) session.setOpen(data.open); }}>
     <DialogSurface className="import-surface" aria-label="AI Solution Architect">
       <DialogBody>
-        <DialogTitle>AI Solution Architect <span className="import-badge">Local rules-based analysis</span></DialogTitle>
+        <DialogTitle>AI Solution Architect <span className="import-badge">Document-to-architecture proposals</span></DialogTitle>
         <DialogContent>
           <div className="import-header">
-            <p>RFI/RFP Intelligence &amp; Automated Architecture Design. Documents stay on this device in memory. No live AI backend is connected. Nothing is sent to a model provider.</p>
+            <p>Upload an RFI/RFP, then use step 2 to generate a general-purpose architecture with an approved model backend. Local extraction stays on this device; model processing requires a connection and your explicit consent.</p>
             <p className="note">Imports and all subsequent design edits are unsaved. Refreshing loses this session. Exports may contain confidential excerpts; choose deliberately.</p>
-            <div className="import-actions"><button className="btn" disabled={busy} onClick={() => session.setOpen(false)}>View architecture / close</button><button className="btn" onClick={clear}>Clear session</button></div>
+            <div className="import-actions"><button className="btn" disabled={busy || aiBusy} onClick={() => session.setOpen(false)}>View architecture / close</button><button className="btn" onClick={clear}>Clear session</button></div>
           </div>
-          <nav className="import-steps" aria-label="Import workflow">{STEPS.map((title, index) => <button key={title} className={index === step ? 'active' : ''} aria-current={index === step ? 'step' : undefined} onClick={() => setStep(index)}>{index + 1}. {title}</button>)}</nav>
+          <nav className="import-steps" aria-label="Import workflow">{STEPS.map((title, index) => <button key={title} disabled={busy || aiBusy} className={index === step ? 'active' : ''} aria-current={index === step ? 'step' : undefined} onClick={() => setStep(index)}>{index + 1}. {index === 1 ? 'AI architecture & analysis' : title}</button>)}</nav>
+          <p className="note">For document-to-architecture generation, use step 2. Steps 3–6 are the optional, separate Azure Local requirements-mapping and detailed sizing workflow.</p>
           {error && <p className="import-error" role="alert">{error}</p>}
           {previewResult.error && step >= 3 && <p className="import-error" role="alert">{previewResult.error}</p>}
           {busy && <div role="status"><progress /> {status || 'Preparing export...'} <button className="btn" onClick={() => controller.current?.abort()}>Cancel extraction</button></div>}
           {step === 0 && <section>
             <h2>Upload customer documents</h2><p>PDF, DOCX, XLSX, UTF-8 TXT. Up to 20 files, 25 MiB/file, 100 MiB total. OCR is unavailable. Office expansion, page, cell and text budgets also apply.</p>
-            <input ref={fileInput} aria-label="RFI/RFP documents" type="file" accept=".pdf,.docx,.xlsx,.txt" multiple disabled={busy} onChange={(e) => { if (e.target.files?.length) upload(Array.from(e.target.files)); e.target.value = ''; }} />
+            <input ref={fileInput} aria-label="RFI/RFP documents" type="file" accept=".pdf,.docx,.xlsx,.txt" multiple disabled={busy || aiBusy} onChange={(e) => { if (e.target.files?.length) upload(Array.from(e.target.files)); e.target.value = ''; }} />
             <p>Uploading a new set replaces this session's extracted requirements, never your saved manual design.</p>
           </section>}
+          <section hidden={step !== 1}>
+            <AIProposalWorkspace onBusyChange={setAiBusy} />
+          </section>
           {step === 1 && <section>
-            <h2>Requirements analysis</h2><p>Local rules recognize explicit patterns only. Confidence describes rule/extraction certainty, not feasibility, compliance, or calibrated model probability. Review every source.</p>
+            <h2>Requirements analysis</h2><p>Extraction results below stay local until you authorize AI processing. The separate rules-based sizing workflow (steps 3–6) recognizes explicit patterns only; it is optional and does not generate a general-purpose architecture.</p>
             {!session.documents.length && <p>No documents loaded. Return to Upload documents.</p>}
             {session.documents.map((doc, index) => <article className="import-card" key={`${doc.id}-${index}`}><h3>{doc.name}</h3><p>{doc.blocks.length} readable blocks · {doc.format.toUpperCase()} · {doc.bytes.toLocaleString()} bytes</p>
               <ul>{doc.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul><details><summary>Original extracted content</summary>{doc.blocks.map((b) => <pre key={b.id}>{b.locator}: {b.text}</pre>)}</details></article>)}
@@ -141,7 +148,7 @@ export function ImportWorkspace() {
                   <label>Type<select value={r.requirementType} onChange={(e) => edit(r, { requirementType: e.target.value as Requirement['requirementType'] })}><option>Mandatory</option><option>Optional</option></select></label>
                   <label>Priority<select value={r.priority} onChange={(e) => edit(r, { priority: e.target.value as Requirement['priority'] })}>{['High', 'Medium', 'Low'].map((p) => <option key={p}>{p}</option>)}</select></label>
                   <label>Review<select value={r.status} onChange={(e) => edit(r, { status: e.target.value as Requirement['status'] })}>{['Extracted', 'Accepted', 'Rejected'].map((s) => <option key={s}>{s}</option>)}</select></label>
-                  <label>Destination cluster<select value={r.clusterId} onChange={(e) => edit(r, { clusterId: e.target.value, workloadId: '' })}><option value="">Select destination</option>{clusters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+                  <label>Destination site<select value={r.clusterId} onChange={(e) => edit(r, { clusterId: e.target.value, workloadId: '' })}><option value="">Select destination</option>{clusters.map((c) => <option key={c.id} value={c.id}>{clusterLabel(draft, c.id)}</option>)}</select></label>
                   <label>Workload group<select value={r.workloadId} onChange={(e) => edit(r, { workloadId: e.target.value })}><option value="">Cluster settings / select workload</option>{clusters.filter((c) => c.id === r.clusterId).flatMap((c) => [...c.vms, ...c.kubernetes, ...c.aiWorkloads]).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
                 </div>
                 {r.mappings.map((mapping, i) => <div className="import-mapping" key={i}>
@@ -163,7 +170,7 @@ export function ImportWorkspace() {
             </details>)}
           </section>}
           {step === 3 && <section>
-            <h2>Architecture generation</h2><p>First configure sites, clusters and named workload groups. Then return to review to select mapping destinations. Imported values never overwrite the existing workspace automatically.</p>
+            <h2>Architecture generation</h2><p>First configure sites and their workloads. Then return to review to select the destination site and workload for each requirement. Imported values never overwrite the existing workspace automatically.</p>
             <label>Proposal project name<input value={base.project} onChange={(e) => { setBase({ ...base, project: e.target.value }); setMappingApproved(false); }} /></label>
             <div className="import-actions">
               <button className="btn" onClick={() => { setBase(initial); setDraft(emptySolution()); setApprovals({}); setMappingApproved(false); }}>Start empty proposal</button>
@@ -208,7 +215,7 @@ export function ImportWorkspace() {
             <div className="import-actions">{(['json', 'xlsx', 'svg', 'report'] as const).map((kind) => <button key={kind} className="btn" disabled={!currentGeneration || busy} onClick={() => exportSolution(kind)}>{kind === 'report' ? 'Solution report / Print to PDF' : kind.toUpperCase()}</button>)}</div>
             <button className="btn" onClick={() => download(JSON.stringify({ version: 1, documents: session.documents, requirements: session.requirements }, null, 2), 'application/json', 'requirements-review.json')}>Export unsized requirements and sources JSON</button>
           </section>}
-          <div className="import-actions import-footer"><button className="btn" disabled={step === 0 || busy} onClick={() => setStep(step - 1)}>Back</button><button className="btn primary" disabled={step === 5 || busy} onClick={() => setStep(step + 1)}>Continue</button></div>
+          <div className="import-actions import-footer"><button className="btn" disabled={step === 0 || busy || aiBusy} onClick={() => setStep(step - 1)}>Back</button><button className="btn primary" disabled={step === 5 || busy || aiBusy} onClick={() => setStep(step + 1)}>Continue</button></div>
         </DialogContent>
       </DialogBody>
     </DialogSurface>

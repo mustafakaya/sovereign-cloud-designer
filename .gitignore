@@ -1,5 +1,7 @@
 node_modules
 dist
+dist-server
+.env.architect
 test-results
 playwright-report
 *.local
