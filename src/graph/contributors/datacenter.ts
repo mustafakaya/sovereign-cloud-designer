@@ -58,7 +58,7 @@ export function platform({ d, c, b }: Ctx) {
     meta: { clusters: c.clusters },
   });
   const vmStatus = serviceByLabel('Azure Local VMs');
-  if (d.vm > 0 || has(d, 'Azure Local VMs')) {
+  if (d.vm > 0) {
     b.chip('plat.vms', {
       kind: 'vms', layer: 'platform', parentId: 'g.platform', label: 'Azure Local VMs', icon: 'vm.svg',
       sublabel: `${d.vm} VM · ${d.vcpu} vCPU · ${d.ram} GB · ${d.disk} GB`,
@@ -68,7 +68,7 @@ export function platform({ d, c, b }: Ctx) {
       meta: { vm: d.vm },
     });
   }
-  if (d.k8s || has(d, 'AKS')) {
+  if (d.k8s) {
     const aks = serviceByLabel('AKS');
     b.chip('plat.k8s', {
       kind: 'k8s', layer: 'platform', parentId: 'g.platform', label: 'Kubernetes (AKS)', icon: 'aks.svg',

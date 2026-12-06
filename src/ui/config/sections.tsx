@@ -1,7 +1,7 @@
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel } from '@fluentui/react-components';
 import { AI_SCENARIOS, MODEL_CATEGORIES, OEMS, PRICE_PATHS, REPLICATIONS, DR_STRATEGIES, TENANCIES, TOPOLOGIES, type Design } from '../../domain/design';
 import { CONNECTIVITY_IDS, CONNECTIVITY_SOURCE, NO_REGION, REGION_SOURCE, TRANSPORTS, connectivityById, regionByName, regions } from '../../domain/catalog/connectivity';
-import { catalog, statusIn, type Service } from '../../domain/catalog/services';
+import { catalog, serviceByLabel, statusIn, WORKLOAD_SERVICES, type Service } from '../../domain/catalog/services';
 import { MODEL_CATALOG_URL, MODEL_SOURCE, modelByName, modelsIn } from '../../domain/catalog/models';
 import { gpuOptions, gpuSupport } from '../../domain/catalog/gpus';
 import { PRICING_CHECKED, PRICING_MODES, PRICING_SOURCE } from '../../domain/pricing';
@@ -106,10 +106,26 @@ function ConnectivitySection() {
   );
 }
 
+export function WorkloadAvailability() {
+  const { mode } = useConfig().design;
+  return (
+    <>
+      <p className="note">VMs and Kubernetes (AKS) are configured here. Set VMs to 0 to exclude virtual machines; use Include Kubernetes (AKS) to add or remove Kubernetes and its sizing demand.</p>
+      <dl className="facts">
+        {WORKLOAD_SERVICES.map((label) => {
+          const service = serviceByLabel(label)!;
+          return <div className="fact" key={label}><dt>{label} availability</dt><dd title={service.note}>{statusIn(service, mode)}</dd></div>;
+        })}
+      </dl>
+    </>
+  );
+}
+
 function WorkloadsSection() {
   const { k8s } = useConfig().design;
   return (
     <>
+      <WorkloadAvailability />
       <div className="grid2">
         <NumField k="vm" label="VMs" />
         <NumField k="vcpu" label="vCPU / VM" />
@@ -118,7 +134,7 @@ function WorkloadsSection() {
         <NumField k="growth" label="Growth" unit="%" />
         <NumField k="ratio" label="vCPU : core" />
       </div>
-      <Toggle k="k8s" label="Include Kubernetes" />
+      <Toggle k="k8s" label="Include Kubernetes (AKS)" />
       {k8s && (
         <div className="grid2">
           <NumField k="k8sCpu" label="Kubernetes vCPU" />
@@ -134,7 +150,7 @@ function ServicesSection() {
   return (
     <>
       <p className="note">Availability shown for {mode} mode. Unavailable services are disabled; a previously selected one stays visible as a finding.</p>
-      <ServiceList filter={(s) => s.category !== 'Security & governance'} />
+      <ServiceList filter={(s) => s.category !== 'Security & governance' && !WORKLOAD_SERVICES.includes(s.label)} />
       <Recs scope="services" />
     </>
   );

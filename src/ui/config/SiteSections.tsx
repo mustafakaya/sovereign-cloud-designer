@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { REPLICATIONS, aiGroupSchema, initial, type Cluster, type Design, type Solution } from '../../domain/design';
 import { FieldLabel } from './FieldHelp';
 import { NumInput, SelectInput, SwitchInput } from './fields';
-import { AiSection } from './sections';
+import { AiSection, WorkloadAvailability } from './sections';
 import { ConfigScopeProvider, useConfigScope, useSiteScope } from './scope';
 
 const uid = () => crypto.randomUUID();
@@ -45,6 +45,7 @@ export function ClusterWorkloads() {
   return (
     <>
       <p className="note">Workloads entered here are sized at <strong>{site.name}</strong> only. They are never copied to another site. To add recovery capacity elsewhere, use BCDR.</p>
+      <WorkloadAvailability />
       {cluster.vms.map((vm, i) => {
         const fields = (
           <div className="grid2">
@@ -67,7 +68,7 @@ export function ClusterWorkloads() {
           <p className="note">Add a separate profile when VMs differ materially, for example database and application servers. CPU, memory and storage demand are summed across profiles.</p>
           <button type="button" className="btn sm" onClick={addVm}>Add another VM profile</button>
         </details>}
-      <SwitchInput k="k8s" label="Include Kubernetes" checked={cluster.kubernetes.length > 0} disabled={manyK8s} hint={manyK8s ? 'Remove the additional Kubernetes profiles first.' : undefined}
+      <SwitchInput k="k8s" label="Include Kubernetes (AKS)" checked={cluster.kubernetes.length > 0} disabled={manyK8s} hint={manyK8s ? 'Remove the additional Kubernetes profiles first.' : undefined}
         onChecked={(on) => { if (on) addKubernetes(); else commit((_, c) => { c.kubernetes = []; }); }} />
       {cluster.kubernetes.map((group, i) => {
         const fields = (

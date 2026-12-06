@@ -1,4 +1,4 @@
-import type { Mode } from '../design';
+import type { Design, Mode } from '../design';
 
 export type Status = 'Available' | 'Preview / planned' | 'Requires validation' | 'Not available' | 'Unknown';
 export type Placement = 'azure' | 'datacenter' | 'platform';
@@ -64,6 +64,15 @@ export const catalog: Service[] = [
 export const serviceByLabel = (label: string): Service | undefined => catalog.find((x) => x.label === label);
 export const statusIn = (svc: Service, mode: Mode): Status => (mode === 'Connected' ? svc.connected : svc.disconnected);
 export const SECURITY_CATEGORY: ServiceCategory = 'Security & governance';
+export const WORKLOAD_SERVICES: readonly string[] = ['Azure Local VMs', 'AKS'];
+
+export function servicesForDesign(d: Pick<Design, 'services' | 'vm' | 'k8s'>): string[] {
+  return [
+    ...d.services.filter((label) => !WORKLOAD_SERVICES.includes(label)),
+    ...(d.vm > 0 ? ['Azure Local VMs'] : []),
+    ...(d.k8s ? ['AKS'] : []),
+  ];
+}
 
 /** Baseline Azure-hosted management services shown in the connected control plane. */
 export const CONNECTED_BASELINE = ['Azure Arc', 'Azure Monitor', 'Defender for Cloud', 'Microsoft Entra ID', 'Azure Policy', 'Azure Update Manager'];

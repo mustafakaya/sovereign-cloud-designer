@@ -76,6 +76,17 @@ describe('graph generation is reactive to the design', () => {
     expect(large).toBeGreaterThan(small);
   });
 
+  it('uses workload settings rather than legacy service selections for VM and AKS presence', () => {
+    const disabled = ids(g({ vm: 0, k8s: false, services: ['Azure Local VMs', 'AKS'] }));
+    expect(disabled.has('plat.vms')).toBe(false);
+    expect(disabled.has('plat.k8s')).toBe(false);
+    const enabled = g({ vm: 10, k8s: true, services: [] });
+    expect(ids(enabled).has('plat.vms')).toBe(true);
+    expect(ids(enabled).has('plat.k8s')).toBe(true);
+    expect(edge(enabled, 'app.workloads', 'plat.vms')).toBeTruthy();
+    expect(edge(enabled, 'app.workloads', 'plat.k8s')).toBeTruthy();
+  });
+
   it('connected and disconnected modes use different management planes', () => {
     const conn = g({ mode: 'Connected' });
     const disc = g({ mode: 'Disconnected' });

@@ -11,6 +11,13 @@ const texts = (over: Partial<Design>) => findings(d(over)).map((f) => f.text);
 const graph = (over: Partial<Design> = {}) => buildGraph(d(over));
 const ids = (over: Partial<Design>) => new Set(graph(over).nodes.map((n) => n.id));
 
+describe('workload platform availability', () => {
+  it('validates enabled AKS even without a service selection and ignores disabled legacy selections', () => {
+    expect(texts({ mode: 'Disconnected', k8s: true, services: [] })).toContain('AKS requires release-specific validation.');
+    expect(texts({ mode: 'Disconnected', k8s: false, services: ['AKS'] })).not.toContain('AKS requires release-specific validation.');
+  });
+});
+
 describe('Azure regions (System requirements for Azure Local)', () => {
   it('lists the documented public and Government regions', () => {
     expect(regions.filter((r) => r.cloud === 'Azure public').map((r) => r.name)).toEqual([

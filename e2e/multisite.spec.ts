@@ -67,14 +67,26 @@ test('multi-site planning keeps the familiar inputs, with site-scoped workloads 
 });
 
 test('multi-site Kubernetes and AI workloads use the same controls as the single-site designer', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('spcd-v12', JSON.stringify({ services: ['Azure Local VMs', 'AKS'], vm: 0, k8s: false })));
   await page.goto('/');
   await page.getByTestId('enable-multisite').click();
   await openSection(page, 'workloads');
   const config = page.getByTestId('config-panel');
+  await expect(page.getByTestId('node-site-primary/primary/plat.k8s')).toHaveCount(0);
   await expect(config.getByText('Kubernetes vCPU')).toHaveCount(0);
   await config.getByTestId('toggle-k8s').check();
+  await expect(page.getByTestId('node-site-primary/primary/plat.k8s')).toBeVisible();
   await expect(config.getByText('Kubernetes vCPU')).toBeVisible();
   await expect(config.getByText('Persistent storage')).toBeVisible();
+  await config.getByTestId('toggle-k8s').uncheck();
+  await expect(page.getByTestId('node-site-primary/primary/plat.k8s')).toHaveCount(0);
+  await config.getByTestId('field-vm').fill('10');
+  await expect(page.getByTestId('node-site-primary/primary/plat.vms')).toBeVisible();
+  await config.getByTestId('field-vm').fill('0');
+  await expect(page.getByTestId('node-site-primary/primary/plat.vms')).toHaveCount(0);
+  await openSection(page, 'services');
+  await expect(config.getByTestId('svc-Azure Local VMs')).toHaveCount(0);
+  await expect(config.getByTestId('svc-AKS')).toHaveCount(0);
   await openSection(page, 'ai');
   await expect(config.getByText('No AI', { exact: false })).toHaveCount(0);
   await config.getByRole('button', { name: 'Add AI workload', exact: true }).click();

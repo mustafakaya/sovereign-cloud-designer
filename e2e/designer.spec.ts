@@ -82,6 +82,28 @@ test.describe('single-viewport architecture', () => {
 });
 
 test.describe('reactive architecture', () => {
+  test('Workloads alone controls VM and AKS presence despite legacy service selections', async ({ page }) => {
+    await open(page, { vm: 0, k8s: false, services: ['Azure Local VMs', 'AKS'] });
+    await section(page, 'Services');
+    await expect(page.getByTestId('svc-Azure Local VMs')).toHaveCount(0);
+    await expect(page.getByTestId('svc-AKS')).toHaveCount(0);
+    await expect(node(page, 'plat.vms')).toHaveCount(0);
+    await expect(node(page, 'plat.k8s')).toHaveCount(0);
+    await section(page, 'Workloads');
+    await page.getByTestId('field-vm').fill('10');
+    await expect(node(page, 'plat.vms')).toBeVisible();
+    await page.getByTestId('toggle-k8s').check();
+    await expect(node(page, 'plat.k8s')).toBeVisible();
+    await expect(page.getByTestId('field-k8sCpu')).toBeVisible();
+    await page.getByTestId('toggle-k8s').uncheck();
+    await page.getByTestId('field-vm').fill('0');
+    await expect(node(page, 'plat.vms')).toHaveCount(0);
+    await expect(node(page, 'plat.k8s')).toHaveCount(0);
+    await page.reload();
+    await expect(node(page, 'plat.vms')).toHaveCount(0);
+    await expect(node(page, 'plat.k8s')).toHaveCount(0);
+  });
+
   test('selecting RAG immediately introduces the RAG pipeline, unselecting removes it', async ({ page }) => {
     await open(page);
     await expect(node(page, 'rag.sources')).toHaveCount(0);
@@ -414,7 +436,11 @@ test.describe('engineering functionality is preserved', () => {
     await open(page, { mode: 'Disconnected' });
     await section(page, 'Services');
     await expect(page.getByTestId('svc-Azure Virtual Desktop')).toBeDisabled();
-    await expect(page.getByTestId('svc-Azure Local VMs')).toBeEnabled();
+    await expect(page.getByTestId('svc-Azure Local VMs')).toHaveCount(0);
+    await expect(page.getByTestId('svc-AKS')).toHaveCount(0);
+    await section(page, 'Workloads');
+    await expect(page.getByTestId('field-vm')).toBeEnabled();
+    await expect(page.getByTestId('toggle-k8s')).toBeEnabled();
   });
 
   test('GPU sizing, commercial totals and the solution summary stay available', async ({ page }) => {

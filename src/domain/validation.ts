@@ -1,5 +1,5 @@
 import type { Design } from './design';
-import { catalog, statusIn } from './catalog/services';
+import { catalog, servicesForDesign, statusIn } from './catalog/services';
 import { gpuSupport } from './catalog/gpus';
 import { qualifyOEM } from './catalog/oem';
 import { connectivityById, regionByName } from './catalog/connectivity';
@@ -28,7 +28,7 @@ export function findings(d: Design, c: Calc = calculate(d)): Finding[] {
   if (d.mode === 'Disconnected' && d.services.includes('Azure Monitor')) {
     add('Blocker', 'services', 'Azure Monitor is not available for disconnected operations; use a supported local monitoring approach.');
   }
-  for (const name of d.services) {
+  for (const name of servicesForDesign(d)) {
     const row = catalog.find((x) => x.label === name);
     if (!row) continue;
     const status = statusIn(row, d.mode);

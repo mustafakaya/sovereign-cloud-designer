@@ -56,6 +56,8 @@ The plan considered ELK.js. The architecture has a fixed vertical hierarchy, gen
 
 Project name is always visible at the top of the design configuration. Connectivity starts expanded; other sections start collapsed. The former sovereignty requirement switches are no longer shown because they did not directly change the architecture or sizing. Their saved-design fields remain compatible, and existing requirement flags still contribute validation findings and recommendations; they do not establish compliance.
 
+**Workloads** is the only place to configure Azure Local VMs and Kubernetes (AKS), including their mode-specific availability. A VM count above zero adds VMs to the diagram and sizing; zero removes them. **Include Kubernetes (AKS)** controls both AKS presence and its sizing demand. These platforms no longer have separate checkboxes under **Services**. Older saved files still load, but VM/AKS entries in their service lists no longer override workload settings. In multi-site mode, VM profiles and Kubernetes groups determine presence at each cluster independently.
+
 Input labels have clickable `?` help buttons in both the design configuration and inspector. They explain the terms, how to choose values, calculation examples and modeling limits. Close a help bubble with its close button, Escape, or by clicking outside it.
 
 ### Source layout

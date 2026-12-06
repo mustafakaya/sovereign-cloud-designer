@@ -1,6 +1,7 @@
 import type { Design } from '../design';
 import type { Evidence, Requirement, ComplianceEntry } from './contracts';
-import { serviceByLabel, statusIn } from '../catalog/services';
+import { serviceByLabel, servicesForDesign, statusIn } from '../catalog/services';
+import { clusterDesign } from '../solution';
 
 export const configurationFingerprint = (design: Design) => JSON.stringify(design.solution ?? design);
 
@@ -20,7 +21,7 @@ export function assessRequirements(requirements: Requirement[], design: Design, 
         const service = serviceByLabel(String(mapping.value));
         if (!service) return null;
         if (statusIn(service, cluster.settings.mode) === 'Not available') return false;
-        return cluster.settings.services.includes(String(mapping.value));
+        return servicesForDesign(clusterDesign(design, cluster)).includes(String(mapping.value));
       }
       if (mapping.field === 'ai') return ai?.ai.some((s) => s === mapping.value) ?? null;
       const actual = mapping.field === 'vm' ? vm?.count

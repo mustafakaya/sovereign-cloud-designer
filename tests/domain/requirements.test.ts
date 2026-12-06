@@ -185,6 +185,18 @@ describe('shared multi-site sizing and visualization', () => {
 });
 
 describe('compliance and confidentiality boundaries', () => {
+  it('assesses AKS service requirements against Kubernetes workloads instead of legacy service selections', () => {
+    const solution = proposal();
+    const cluster = solution.sites[0].clusters[0];
+    cluster.settings.services = ['AKS'];
+    const r = { ...approved(), requiresClarification: false, mappings: [{ field: 'services' as const, value: 'AKS' }] };
+    const d: Design = { ...initial, solution };
+    expect(assessRequirements([r], d, [])[0].status).toBe('Non-compliant');
+    cluster.settings.services = [];
+    cluster.kubernetes.push({ id: 'aks', name: 'Kubernetes', cpu: 8, ram: 64, storage: 0, growth: 0, ratio: 4 });
+    expect(assessRequirements([r], d, [])[0].status).toBe('Requires validation');
+  });
+
   it('requires exact reviewed evidence and invalidates it on any design or requirement change', () => {
     const r = approved();
     const d = previewMapping(initial, [r], proposal()).design;
