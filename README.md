@@ -209,6 +209,7 @@ Exports include:
 - Version 13 solution JSON with sites/workloads, requirements, source blocks, approved inputs, sizing, findings, evidence and compliance. Legacy v12 designs remain importable.
 - XLSX requirements/compliance matrices, per-profile sizing, findings and assumptions.
 - Standalone SVG generated from the actual graph/layout, with bundled icon images.
+- **Export Visio** in the designer toolbar downloads an editable `.vsdx` of the current scenario, layer expansion/collapse and site scope (choose All sites to include the complete multi-site design). Native component shapes, editable text, nested site/layer groups, glued connectors and embedded icon pictures are generated locally; no design is sent to a converter. Visio 2013 or later is required. Rendering and connector rerouting can differ from the browser. Sizing, interactive controls and edits do not synchronize back to the designer; retain the JSON export for reopening here.
 - A printable HTML solution report with requirements, architecture, infrastructure/GPU sizing, sovereignty findings, evidence, assumptions and open questions. Choose **Print / Save as PDF** in the report window; this is browser printing, not a direct PDF-generation service.
 - Unsized review/source JSON before architecture generation.
 

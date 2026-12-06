@@ -37,7 +37,7 @@ function Kpi({ label, value, id }: { label: string; value: React.ReactNode; id: 
 }
 
 export function TopBar() {
-  const { design: d, calc: c, issues } = useArchitecture();
+  const { design: d, calc: c, issues, graph, view, layout } = useArchitecture();
   const scenario = useUi((s) => s.scenario);
   const setScenario = useUi((s) => s.setScenario);
   const leftOpen = useUi((s) => s.leftOpen);
@@ -53,7 +53,21 @@ export function TopBar() {
   const proposal = useImport((s) => s.proposal);
   const proposalVisible = useImport((s) => s.proposalVisible);
   const [findingsOpen, setFindingsOpen] = useState(false);
+  const [exportingVisio, setExportingVisio] = useState(false);
   const counts = countByLevel(issues);
+
+  const onExportVisio = async () => {
+    setExportingVisio(true);
+    try {
+      const { diagramVisio } = await import('../../exports/visio');
+      const bytes = await diagramVisio({ graph, view, layout, project: d.project });
+      download(Uint8Array.from(bytes).buffer, 'application/vnd.ms-visio.drawing', 'sovereign-cloud-architecture.vsdx');
+    } catch (error) {
+      alert(`Visio export failed. ${error instanceof Error ? error.message : 'Please try again.'}`);
+    } finally {
+      setExportingVisio(false);
+    }
+  };
 
   const onImport = async (file: File | undefined) => {
     if (!file) return;
@@ -145,6 +159,7 @@ export function TopBar() {
           <button type="button" className="btn" onClick={() => replace(sampleDesign)} data-testid="load-sample">Sample</button>
           <button type="button" className="btn primary" onClick={() => setSummaryOpen(true)} data-testid="open-summary">Summary</button>
           <button type="button" className="btn" onClick={() => exportDesign({ version: d.solution ? '13' : '12', memoryOnly: transient, design: d, sizing: c, findings: issues })} data-testid="export">Export</button>
+          <button type="button" className="btn" onClick={() => void onExportVisio()} disabled={exportingVisio} title="Export the current scenario and site scope as editable Visio shapes" data-testid="export-visio">{exportingVisio ? 'Exporting Visio...' : 'Export Visio'}</button>
           <label className="btn file">Import design<input type="file" accept="application/json,.json" onChange={(e) => { void onImport(e.target.files?.[0]); e.target.value = ''; }} /></label>
           <button type="button" className="btn" onClick={() => { if (confirm('Reset the design?')) reset(); }} data-testid="reset">Reset</button>
         </div>
