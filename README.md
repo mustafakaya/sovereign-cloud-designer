@@ -1,4 +1,4 @@
-# Sovereign Cloud Designer
+# Sovereign Private Cloud Designer
 
 An interactive architecture design studio for sovereign cloud on Azure Local. Users define requirements on the left, see the generated architecture on a graph canvas in the centre, and inspect any component on the right.
 

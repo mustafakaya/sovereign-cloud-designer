@@ -116,7 +116,7 @@ export function TopBar() {
         <div className="brand">
           <img src={iconUrl('azure-local.svg')} alt="" width={28} height={28} />
           <div>
-            <h1>Sovereign Cloud Designer</h1>
+            <h1>Sovereign Private Cloud Designer</h1>
             <small data-testid="project-name">{d.project}</small>
           </div>
         </div>

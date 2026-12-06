@@ -545,7 +545,7 @@ test.describe('input explanations', () => {
       const box = (await bubble.boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(1440);
-      await page.getByRole('heading', { name: 'Sovereign Cloud Designer', exact: true }).click();
+      await page.getByRole('heading', { name: 'Sovereign Private Cloud Designer', exact: true }).click();
       await expect(bubble).toHaveCount(0);
     }
     await expect(page.getByTestId('field-gpu')).toHaveValue('NVIDIA B200');
