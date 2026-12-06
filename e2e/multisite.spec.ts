@@ -18,7 +18,10 @@ test('multi-site planning keeps the familiar inputs, with site-scoped workloads 
   const site = page.getByTestId('site-select');
   await expect(site).toHaveValue('site-primary');
   await expect(page.getByText('Every section below applies to this site only.')).toBeVisible();
-  await expect(page.getByTestId('section-sovereignty')).toBeVisible();
+  await expect(page.getByTestId('field-project')).toBeVisible();
+  await expect(page.getByTestId('section-sovereignty')).toHaveCount(0);
+  for (const key of ['dataResidency', 'operatorSovereignty', 'airGap', 'keyControl'])
+    await expect(page.getByTestId(`toggle-${key}`)).toHaveCount(0);
   for (const id of ['connectivity', 'workloads', 'services', 'tenancy', 'infrastructure', 'oem', 'ai', 'security', 'bcdr', 'commercial'])
     await expect(page.getByTestId(`section-${id}`)).toBeVisible();
 

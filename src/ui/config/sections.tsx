@@ -61,20 +61,6 @@ function ServiceList({ filter }: { filter: (s: Service) => boolean }) {
   );
 }
 
-function SovereigntySection() {
-  const inSite = !!useConfigScope();
-  return (
-    <>
-      {!inSite && <TextField k="project" label="Project name" />}
-      <Toggle k="dataResidency" label="Data residency required" hint="Customer data and operations must stay within a defined jurisdiction." />
-      <Toggle k="operatorSovereignty" label="Operator sovereignty" hint="Operated by a sovereign or customer-approved operator." />
-      <Toggle k="airGap" label="Air-gapped operation" hint="No dependency on public cloud connectivity." />
-      <Toggle k="keyControl" label="Customer-controlled keys" hint="Encryption keys remain under customer control." />
-      <Recs scope="sovereignty" />
-    </>
-  );
-}
-
 function ConnectivitySection() {
   const { design, set } = useConfig();
   const { mode, region, connectivity } = design;
@@ -115,6 +101,7 @@ function ConnectivitySection() {
         </>
       )}
       <Recs scope="connectivity" />
+      <Recs scope="sovereignty" />
     </>
   );
 }
@@ -339,8 +326,7 @@ function CommercialSection() {
 export interface SectionDef { id: SectionId; title: string; scopes: FindingScope[]; body: () => React.ReactNode }
 
 export const SECTIONS: SectionDef[] = [
-  { id: 'sovereignty', title: 'Sovereignty', scopes: ['sovereignty'], body: SovereigntySection },
-  { id: 'connectivity', title: 'Connectivity', scopes: ['connectivity'], body: ConnectivitySection },
+  { id: 'connectivity', title: 'Connectivity', scopes: ['connectivity', 'sovereignty'], body: ConnectivitySection },
   { id: 'workloads', title: 'Workloads', scopes: [], body: WorkloadsSection },
   { id: 'services', title: 'Services', scopes: ['services'], body: ServicesSection },
   { id: 'tenancy', title: 'Multi-tenancy', scopes: ['tenancy'], body: TenancySection },

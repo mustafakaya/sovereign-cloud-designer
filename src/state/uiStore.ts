@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { LayerId, ScenarioId } from '../graph/types';
 import type { LayerMode, Selection } from '../graph/scenarios';
 
-export type SectionId = 'sovereignty' | 'connectivity' | 'workloads' | 'services' | 'tenancy' | 'infrastructure' | 'oem' | 'ai' | 'security' | 'bcdr' | 'commercial';
+export type SectionId = 'connectivity' | 'workloads' | 'services' | 'tenancy' | 'infrastructure' | 'oem' | 'ai' | 'security' | 'bcdr' | 'commercial';
 
 interface UiState {
   siteFocus: string;
@@ -52,7 +52,7 @@ export const useUi = create<UiState>((set) => ({
     if (mode) groupOverrides[id] = mode; else delete groupOverrides[id];
     return { groupOverrides };
   }),
-  openSections: ['sovereignty', 'connectivity'],
+  openSections: ['connectivity'],
   leftOpen: initialLeftOpen(),
   inspectorOpen: true,
   outline: false,

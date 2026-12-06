@@ -54,7 +54,7 @@ The plan considered ELK.js. The architecture has a fixed vertical hierarchy, gen
 - `designStore` (Zustand): the design, persisted to `localStorage` under `spcd-v12`. Saved designs from v7 and v11 are migrated field by field (`src/domain/persistence.ts`). Invalid values are dropped individually.
 - `uiStore`: scenario, selection, layer overrides, open panels.
 
-The design configuration starts with Sovereignty and Connectivity expanded; other sections start collapsed.
+Project name is always visible at the top of the design configuration. Connectivity starts expanded; other sections start collapsed. The former sovereignty requirement switches are no longer shown because they did not directly change the architecture or sizing. Their saved-design fields remain compatible, and existing requirement flags still contribute validation findings and recommendations; they do not establish compliance.
 
 Input labels have clickable `?` help buttons in both the design configuration and inspector. They explain the terms, how to choose values, calculation examples and modeling limits. Close a help bubble with its close button, Escape, or by clicking outside it.
 
@@ -149,7 +149,7 @@ In multi-site mode the panel keeps the same sections, inputs, units and help as 
 
 - **Workloads** shows the familiar VM inputs (VMs, vCPU / VM, RAM / VM, Disk / VM, growth, vCPU : core) and Kubernetes (vCPU, RAM, persistent storage). Workloads are sized at that site only and are never copied to another site.
 - **Different VM or Kubernetes profiles** are an optional advanced setting, for example database versus application VMs. Their demand is summed.
-- **Manage sites** holds Add site, Remove site, site name and role. A new site copies the selected site's sovereignty, connectivity, infrastructure and commercial settings but starts with no workloads and no recovery allocation. Multiple clusters per site are an advanced setting there.
+- **Manage sites** holds Add site, Remove site, site name and role. A new site copies the selected site's settings, including connectivity, infrastructure, commercial settings and any retained sovereignty requirement flags, but starts with no workloads and no recovery allocation. Multiple clusters per site are an advanced setting there.
 - **BCDR** configures recovery per source site: the target site, recovery capacity (% of the source site's demand), replication, RPO, RTO and bandwidth. Recovery is added on top of the target site's own workloads, so the same workloads must not also be entered at the recovery site.
 
 Under the hood each site holds clusters with VM, Kubernetes and independent AI serving groups, and sizing uses the same engine as single-site designs.

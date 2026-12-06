@@ -28,20 +28,23 @@ const scale = (page: Page) =>
   });
 
 test.describe('single-viewport architecture', () => {
-  test('opens Sovereignty and Connectivity by default while keeping Workloads collapsed', async ({ page }) => {
+  test('keeps project name and Connectivity visible without sovereignty switches while Workloads starts collapsed', async ({ page }) => {
     await open(page);
-    const sovereignty = page.getByRole('button', { name: /^Sovereignty/ });
     const connectivity = page.getByRole('button', { name: /^Connectivity/ });
     const workloads = page.getByRole('button', { name: /^Workloads/ });
-    await expect(sovereignty).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByTestId('section-sovereignty')).toHaveCount(0);
+    for (const key of ['dataResidency', 'operatorSovereignty', 'airGap', 'keyControl'])
+      await expect(page.getByTestId(`toggle-${key}`)).toHaveCount(0);
     await expect(connectivity).toHaveAttribute('aria-expanded', 'true');
     await expect(workloads).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByTestId('field-project')).toBeVisible();
+    await page.getByTestId('field-project').fill('Renamed project');
+    await expect(page.getByTestId('project-name')).toHaveText('Renamed project');
     await expect(page.getByTestId('field-region')).toBeVisible();
     await workloads.click();
     await expect(page.getByTestId('field-vm')).toBeVisible();
     await page.reload();
-    await expect(sovereignty).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByTestId('field-project')).toHaveValue('Renamed project');
     await expect(connectivity).toHaveAttribute('aria-expanded', 'true');
     await expect(workloads).toHaveAttribute('aria-expanded', 'false');
   });
